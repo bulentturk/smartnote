@@ -1,0 +1,29 @@
+# Android / Gradle
+.gradle/
+/local.properties
+/.idea/
+*.iml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Kotlin
+.kotlin/
+
+# Build çıktıları
+build/
+release/
+
+# Test raporları
+/reports/
+
+# Gizli anahtarlar ve yapılandırma
+secrets.properties
+*.env
