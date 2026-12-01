@@ -2,7 +2,7 @@
 
 S Pen öncelikli, native Android (Kotlin + Jetpack Compose + Jetpack Ink) not alma, PDF çalışma ve teknik çizim ortamı.
 
-> **Durum: Faz 0 — şartname ve mimari.** Bu depoda henüz çalışan uygulama kodu yok. İçerik; geliştirmenin temelini oluşturan şartname, mimari, veri modeli, kütüphane değerlendirmesi ve Faz 1 uygulama planıdır. Hiçbir özellik "tamamlandı" olarak işaretlenmemiştir.
+> **Durum: Faz 0 — iskelet derleniyor.** Depoda çalışan bir Compose iskeleti var: `:app:assembleDebug` yeşil, APK 8.9 MB. Uygulama henüz bir cihazda/emülatörde çalıştırılmadı, bu yüzden **M0 açık**. Faz 1 adımları (S1–S11) başlamadı. Hiçbir özellik "tamamlandı" olarak işaretlenmemiştir.
 
 ## Neden
 
@@ -32,21 +32,26 @@ Ayrıntılı gerekçe ve sürüm doğrulaması: [docs/LIBRARIES.md](docs/LIBRARI
 | [PROJECT_SPEC.md](PROJECT_SPEC.md) | Ürün şartnamesi: tasarım, mürekkep motoru, tanıma, PDF, dışa aktarma, teknik araçlar, yenilikçi özellikler, kabul kriterleri |
 | [ROADMAP.md](ROADMAP.md) | 4 faz, çıkış kriterleri, riskler |
 | [docs/PHASE1-PLAN.md](docs/PHASE1-PLAN.md) | Faz 1 somut plan: modüller, dosya yazma sırası, araç zinciri, ilk derleme kilometre taşı M0 |
-| [docs/ADR/0001-ink-api-ve-minsdk.md](docs/ADR/0001-ink-api-ve-minsdk.md) | ADR: Ink API 1.0.0 (1.1 alfa değil) ve `minSdk 26` kararı |
+| [docs/ADR/0001-ink-api-ve-minsdk.md](docs/ADR/0001-ink-api-ve-minsdk.md) | ADR: Ink API 1.0.0 (1.1 alfa değil), `minSdk 26`, araç zinciri sürümleri |
+| [docs/ADR/0003-samsung-notes-import.md](docs/ADR/0003-samsung-notes-import.md) | ADR: Samsung Notes'tan içe aktarma — yalnız PDF/görsel, `.sdocx` desteklenmez |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Modül sınırları, veri akışı, iş parçacığı ve performans modeli |
 | [docs/DATA-MODEL.md](docs/DATA-MODEL.md) | Stroke şeması, defter/sayfa/görev varlıkları, FTS indeksi |
 | [docs/LIBRARIES.md](docs/LIBRARIES.md) | Kütüphane sürümleri, lisanslar, PDF SDK değerlendirmesi |
 
-## Kurulum (henüz uygulanabilir değil)
+## Kurulum
 
-Android projesi henüz iskeletlenmedi. İskelet eklendiğinde:
+Depo kökü Android projesinin köküdür.
 
 ```bash
 git clone https://github.com/bulentturk/smartnote.git
-# Android Studio ile açılır; JDK 17+ ve Android SDK gerekir
+cd smartnote
+./gradlew :app:assembleDebug      # APK: app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:installDebug       # bağlı cihaz/emülatöre kurar
 ```
 
-İskelet adımları, sırası ve bitti kriterleri [docs/PHASE1-PLAN.md](docs/PHASE1-PLAN.md) §1–§4 içinde tanımlıdır. Proje oluşturulduğunda bu bölüm gerçek derleme komutlarıyla güncellenecektir.
+- JDK 17+ ve Android SDK gerekir. `local.properties` (SDK yolu) commit edilmez.
+- Derleme, sistemdeki JDK 25 yerine **JDK 21** (Android Studio JBR) ile çalıştırıldı; Gradle 8.13 JDK 25'i çalıştırmıyor. `sourceCompatibility`/`jvmTarget` 17.
+- İskelet **AGP 8.13.0 / Gradle 8.13 / Kotlin 2.1.20 / compileSdk 36** ile kilitli (makinede yalnız `platforms;android-36` kurulu). Hedef sürümler AGP 9.5.3 / Gradle 9.9.3 / Kotlin 2.4.21 / compileSdk 37'dir ve yükseltme [docs/PHASE1-PLAN.md](docs/PHASE1-PLAN.md) §3 **S0B** adımıdır.
 
 ## Geliştirme kuralları
 

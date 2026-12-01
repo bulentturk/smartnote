@@ -12,18 +12,20 @@ Her adım **yeşil derleme + yeşil test** ile biter. Adım sırası atlanmaz; s
 | --- | --- | --- |
 | Mürekkep | `androidx.ink:*` **1.0.0** (tek sürüm ref) | [ADR-0001](ADR/0001-ink-api-ve-minsdk.md) |
 | minSdk | **26** | [ADR-0001](ADR/0001-ink-api-ve-minsdk.md) |
-| JDK | **17** (toolchain + `jvmTarget`) | AGP gereksinimi |
-| Kotlin | **2.x** + `org.jetbrains.kotlin.plugin.compose` | Kotlin 2.0'dan itibaren Compose derleyicisi Kotlin ile birlikte gelir; ayrı `composeOptions` sürümü kullanılmaz |
-| AGP / Gradle | İskelet gününde **son kararlı** AGP ve onun desteklediği son kararlı Gradle; sayılar `libs.versions.toml` içinde kilitlenir | Resmî uyumluluk tablosu |
-| compileSdk / targetSdk | İskelet günündeki güncel kararlı SDK; `targetSdk = compileSdk` | Resmî sürüm notları |
+| JDK | **17** (toolchain + `jvmTarget`) | AGP 9.5 gereksinimi; Gradle 9.9.3 JVM 17–27 çalıştırır |
+| Kotlin | **2.4.21** (8 Ekim 2026) + `org.jetbrains.kotlin.plugin.compose` | Kotlin 2.0'dan itibaren Compose derleyicisi Kotlin ile birlikte gelir; ayrı `composeOptions` sürümü kullanılmaz |
+| AGP / Gradle | **AGP 9.5.3** + **Gradle 9.9.3** (AGP 9.5 en az Gradle 9.6.0 ister); sayılar `libs.versions.toml` içinde kilitlenir | Resmî sürüm notları, 2026-12-01 |
+| compileSdk / targetSdk | **37** (Android 17); `targetSdk = compileSdk` | Resmî sürüm notları, 2026-12-01 |
 | Sürüm yönetimi | Tek `gradle/libs.versions.toml`; dinamik sürüm (`+`, `latest.release`) **yasak** | — |
 | Wrapper | `gradle-wrapper.jar`, `gradlew`, `gradlew.bat` **commit edilir** | Tekrarlanabilir derleme |
 
-Sayılar tahminle yazılmaz: iskelet gününde resmî kaynaktan okunur, aynı değerler ADR-0001'in araç zinciri tablosuna işlenir.
+Sayılar 2026-12-01'de resmî kaynaklardan doğrulandı: [AGP 9.5 sürüm notları](https://developer.android.com/build/releases/agp-9-5-0-release-notes), [AGP API referansı](https://developer.android.com/reference/tools/gradle-api), [Gradle sürümleri](https://gradle.org/releases), [Gradle uyumluluk matrisi](https://docs.gradle.org/current/userguide/compatibility.html), [Kotlin sürümleri](https://kotlinlang.org/docs/releases.html). Aynı değerler [ADR-0001](ADR/0001-ink-api-ve-minsdk.md) araç zinciri tablosuna işlenmiştir.
+
+Depodaki iskelet ise **kurulu** araç zincirine göre AGP 8.13.0 / Gradle 8.13 / Kotlin 2.1.20 / compileSdk 36 ile kilitli ve yeşil derlendi (makinede yalnız `platforms;android-36` kurulu). Hedef sürümlere geçiş §3'teki **S0B** adımıdır; yükseltme yapılmadan hiçbir belge "API 37 üzerinde derlendi" demez.
 
 ## 1. Gradle wrapper ve araç zinciri kurulumu
 
-1. Android Studio güncel sürümü + JDK 17 + Android SDK (platform-tools, güncel platform) doğrulanır: `java -version`, `sdkmanager --list`.
+1. Android Studio güncel sürümü + JDK 17 + Android SDK (platform-tools, güncel platform) doğrulanır: `java -version`, `sdkmanager --list`. Bu makinede kurulu platform `android-36`; hedef API 37 için S0B.
 2. Wrapper makinede üretilir ve sabitlenir:
    ```bash
    gradle wrapper --gradle-version <SECILEN> --distribution-type bin
@@ -72,6 +74,18 @@ Oluşturulacak dosyalar:
 - `app/src/main/res/values/themes.xml` (Material 3; açık/koyu/AMOLED/kağıt tonu renk şeması)
 
 Bitti kriteri: `./gradlew :app:assembleDebug` **exit 0** + `./gradlew :app:installDebug` cihazda açılır, boş "Kütüphane" ekranı görünür, logcat'te crash yok.
+
+### S0B — Araç zinciri hizalaması (koşullu, S1'den önce)
+
+İskelet kurulu araç zinciriyle (AGP 8.13.0 / Gradle 8.13 / Kotlin 2.1.20 / compileSdk 36) üretildi ve yeşil derlendi. §0 tablosundaki hedef sürümlere geçiş tek adımda yapılır:
+
+1. `sdkmanager "platforms;android-37" "build-tools;36.0.0"` (SDK klasörüne yazar; yönetici yetkisi gerekmez).
+2. `./gradlew :wrapper --gradle-version 9.9.3 --distribution-type bin` + `gradle-wrapper.properties` içine `distributionSha256Sum`.
+3. `gradle/libs.versions.toml`: `agp = "9.5.3"`, `kotlin = "2.4.21"` (Compose eklentisi aynı sürüm).
+4. `compileSdk = 37`, `targetSdk = 37`; `sourceCompatibility` / `jvmTarget` **17** kalır.
+5. `./gradlew :app:assembleDebug` ve `./gradlew :app:testDebugUnitTest` yeşil olmadan yükseltme commit'lenmez.
+
+Bitti: `./gradlew --version` → Gradle 9.9.3; derleme API 37 ile yeşil; `libs.versions.toml` ile §0 tablosu ve ADR-0001 birebir aynı. Yükseltme yapılmadığı sürece belgelerde "API 37" yalnız **hedef** olarak geçer.
 
 ### S1 — `:core:model`
 
@@ -129,6 +143,14 @@ Bitti: PDF açılıyor, üzerine el yazısı yazılıyor, dışa aktarılan PDF 
 
 `QuickNoteActivity.kt`, `QuickNoteWidget.kt` (Glance), `ShareReceiver.kt` (`ACTION_SEND`), `InboxUseCase.kt`.
 
+### S11 — Samsung Notes içe aktarma (PDF/görsel)
+
+Sınırlar ve gerekçe: [ADR-0003](ADR/0003-samsung-notes-import.md). `.sdocx` **kapsam dışı**; tersine mühendislik yapılmaz.
+
+`PdfImportUseCase.kt` (SAF `ACTION_OPEN_DOCUMENT` + `ACTION_SEND` → `PdfDocumentSource` → sayfa başına raster zemin katmanı), `ImageImportUseCase.kt` (PNG/JPG tek sayfa), `ImportBatch.kt` (parti kimliği + "son içe aktarmayı geri al"), `ImportTextExtractor.kt` (gömülü metin varsa FTS'e yazar), `ShareReceiver`'a `application/pdf` ve `image/*` MIME'ları (S10'daki metin akışına ek).
+
+Bitti: Samsung Notes'tan PDF olarak dışa aktarılan not içe aktarılıyor, üzerine kalemle yazılıyor, uygulama kapanıp açıldığında mürekkep duruyor, dışa aktarılan PDF başka okuyucuda açılıyor, "son içe aktarmayı geri al" yalnız o partiyi siliyor. Gömülü metin yoksa arama sonucu üretilmez ve arayüz bunu açıkça söyler.
+
 ---
 
 ## 4. İlk derleme kilometre taşı — M0
@@ -157,4 +179,4 @@ Bitti: PDF açılıyor, üzerine el yazısı yazılıyor, dışa aktarılan PDF 
 
 ## 6. Faz 1'de yapılmayacaklar
 
-Senkronizasyon, AI modülü, ileri düzey PDF metin/görsel düzenleme, bilgi grafiği, ses-yazı senkronizasyonu, Microsoft To Do entegrasyonu, katman UI'ı, mühendislik araçları. Hiçbiri için sahte buton veya işlevsiz ekran bırakılmaz.
+Senkronizasyon, AI modülü, ileri düzey PDF metin/görsel düzenleme, bilgi grafiği, ses-yazı senkronizasyonu, Microsoft To Do entegrasyonu, katman UI'ı, mühendislik araçları. Hiçbiri için sahte buton veya işlevsiz ekran bırakılmaz. Samsung Notes `.sdocx` çözümü ve raster el yazısının yeniden tanınması da kapsam dışıdır ([ADR-0003](ADR/0003-samsung-notes-import.md)); içe aktarma yalnız PDF/görsel ile yapılır.

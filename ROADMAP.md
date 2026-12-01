@@ -13,13 +13,14 @@ Son güncelleme: 2026-12-01 · Durum: Faz 0
 - [x] Mimari ve veri modeli belgeleri
 - [x] Kütüphane ve lisans değerlendirmesi
 - [x] Faz 1 somut uygulama planı: [docs/PHASE1-PLAN.md](docs/PHASE1-PLAN.md)
-- [x] ADR-0001: Ink API 1.0.0 + `minSdk 26` — [docs/ADR/0001-ink-api-ve-minsdk.md](docs/ADR/0001-ink-api-ve-minsdk.md)
-- [ ] Geliştirme ortamının incelenmesi (JDK 17, Android Studio, SDK, Gradle, gerçek cihaz)
-- [ ] Android proje iskeleti ve ilk başarılı derleme (M0)
+- [x] ADR-0001: Ink API 1.0.0 + `minSdk 26` + araç zinciri sürümleri — [docs/ADR/0001-ink-api-ve-minsdk.md](docs/ADR/0001-ink-api-ve-minsdk.md)
+- [x] ADR-0003: Samsung Notes'tan içe aktarma sınırları — [docs/ADR/0003-samsung-notes-import.md](docs/ADR/0003-samsung-notes-import.md)
+- [x] Geliştirme ortamının incelenmesi (Android Studio JBR 21, Android SDK platform 36, Gradle 8.13, `adb`) — gerçek cihaz **yok**, o kısım açık
+- [ ] Android proje iskeleti ve ilk başarılı derleme (M0) — iskelet + `assembleDebug` tamam (APK 8.9 MB); cihazda açılış bekliyor
 
 **Çıkış kriteri:** Boş bir Compose ekranı gerçek cihazda/emülatörde açılıyor ve derleme hatasız (M0, bkz. PHASE1-PLAN §4).
 
-> Not: Android projesini oluşturmak, derlemek ve APK üretmek yerel makine erişimi gerektirir. Depo bu adıma hazırdır; iskelet ilk derlemeden önce oluşturulur.
+> Not: İskelet yerel makinede oluşturuldu ve derlendi. M0'ın kapanması için bağlı bir cihaz/emülatör gerekir.
 
 ## Faz 1 — Temel akıllı defter
 
@@ -36,6 +37,7 @@ Adım adım plan, dosya sırası ve bitti kriterleri: [docs/PHASE1-PLAN.md](docs
 - [ ] S8 `:pdf` — PDF okuma, üzerine el yazısı açıklama, dışa aktarma (tek/çok sayfa, aranabilir PDF)
 - [ ] S9 `:backup` — `.smartnote` paketi, otomatik kayıt ve çökme sonrası kurtarma
 - [ ] S10 `:capture` — widget, paylaşım menüsü, hızlı not
+- [ ] S11 Samsung Notes içe aktarma (PDF/görsel) — [ADR-0003](docs/ADR/0003-samsung-notes-import.md)
 - [ ] Kurulabilir APK
 
 **Çıkış kriteri:** Şartnamenin §12 kabul kriterlerinden en az 9'u gerçek cihazda kanıtla karşılanır.

@@ -27,14 +27,28 @@ Minimum API seviyesinde kaynaklar çelişiyor: 2024 tanıtım yazısı API 21'de
 
 | Kalem | Değer |
 | --- | --- |
-| JDK | 17 (toolchain + `jvmTarget`) |
-| Kotlin | 2.x + `org.jetbrains.kotlin.plugin.compose` |
-| AGP | İskelet gününde son kararlı |
-| Gradle | AGP'nin desteklediği son kararlı (wrapper ile sabitlenir) |
-| compileSdk / targetSdk | İskelet gününde güncel kararlı; `targetSdk = compileSdk` |
+| JDK | **17** (toolchain + `jvmTarget`); Gradle 9.9.3 JVM 17–27 üzerinde çalışır |
+| Kotlin | **2.4.21** (8 Ekim 2026) + `org.jetbrains.kotlin.plugin.compose` |
+| AGP | **9.5.3** (9.5 hattı; en az Gradle 9.6.0, en yüksek API 37) |
+| Gradle | **9.9.3** (27 Kasım 2026; wrapper ile sabitlenir) |
+| compileSdk / targetSdk | **37** (Android 17, kararlı 16 Haziran 2026); `targetSdk = compileSdk` |
 | minSdk | **26** |
 
-Kesin sürüm numaraları iskelet gününde resmî uyumluluk tablosundan okunup `gradle/libs.versions.toml` içine yazılır ve bu tabloya işlenir. Tahminle sayı yazılmaz.
+Sayılar 2026-12-01'de resmî kaynaklardan doğrulandı: [AGP 9.5 sürüm notları](https://developer.android.com/build/releases/agp-9-5-0-release-notes) (en az Gradle 9.6.0, en yüksek API 37, JDK 17), [AGP API referansı](https://developer.android.com/reference/tools/gradle-api) (güncel kararlı 9.5.3), [Gradle sürümleri](https://gradle.org/releases) (9.9.3, 27 Kasım 2026), [Gradle uyumluluk matrisi](https://docs.gradle.org/current/userguide/compatibility.html) (JVM 17–27) ve [Kotlin sürümleri](https://kotlinlang.org/docs/releases.html) (2.4.21, 8 Ekim 2026). Tek doğruluk kaynağı `gradle/libs.versions.toml`'dur; bu tablo onunla aynı tutulur.
+
+### Yerel iskelet ile fark (2026-12-01)
+
+Depodaki ilk iskelet, **kurulu araç zincirine** göre üretildi ve yeşil derlendi. Fark bilinçlidir ve gizlenmez:
+
+| Kalem | Tablodaki hedef | İskelette kilitli | Neden |
+| --- | --- | --- | --- |
+| AGP | 9.5.3 | **8.13.0** | AGP 9.5 en az Gradle 9.6.0 ister; makinede Gradle 8.13 var |
+| Gradle | 9.9.3 | **8.13** | Gradle 9.9.3 indirmesi ve yükseltme ayrı adım (S0B) |
+| Kotlin | 2.4.21 | **2.1.20** | AGP 8.13.0 ile uyumlu, o gün doğrulanmış eşleşme |
+| compileSdk / targetSdk | 37 | **36** | Makinede yalnız `platforms;android-36` kurulu |
+| minSdk | 26 | **26** | Aynı |
+
+Hedef sürümlere geçiş tek adımda yapılır: `platforms;android-37` kurulumu, wrapper 9.9.3, AGP 9.5.3, Kotlin 2.4.21 ve API 37 ([../PHASE1-PLAN.md](../PHASE1-PLAN.md) §3, **S0B**). Yükseltme tamamlanmadan hiçbir belge "API 37 üzerinde derlendi" demez.
 
 ## Değerlendirilen alternatifler
 
@@ -61,13 +75,23 @@ Kesin sürüm numaraları iskelet gününde resmî uyumluluk tablosundan okunup 
 - Programatik özel fırça Faz 2'ye ertelenir; Faz 1 kalem seti stok fırçayla sınırlıdır.
 - `.brush` varlık dosyaları ikili (binary) olduğu için kod incelemesinde görünmez; kaynakları `assets/brushes/` altında ve `NOTICE` dosyasında belgelenir.
 
-## Doğrulama adımları (iskelet gününde)
+## Doğrulama adımları
 
 1. Wrapper sonrası: `./gradlew --version` → JDK 17 + seçilen Gradle.
 2. Bağımlılık ağacında tek Ink sürümü: `./gradlew :app:dependencies --configuration debugRuntimeClasspath | grep androidx.ink`
 3. Ink AAR manifestinde `minSdkVersion` değeri 26 mı, kontrol et.
 4. Stok fırça API adlarını resmî `androidx.ink.brush` referansından doğrula; dokümana yanlış isim yazma.
 5. M0 derlemesi yeşil ([../PHASE1-PLAN.md](../PHASE1-PLAN.md) §4).
+
+### Doğrulama sonuçları (2026-12-01, yerel iskelet)
+
+| Adım | Sonuç |
+| --- | --- |
+| `./gradlew --version` | Gradle **8.13**, JVM **21** (Android Studio JBR). Sistemdeki JDK 25 Gradle 8.13 ile çalışmadığı için kullanılmadı; `sourceCompatibility` / `jvmTarget` **17**. |
+| `:app:assembleDebug` | **exit 0**, 37 görev, ~1 dk 9 sn, APK **8.9 MB** (`app/build/outputs/apk/debug/app-debug.apk`) |
+| Bağımlılık ağacında tek Ink sürümü | Henüz uygulanmadı — Ink bağımlılığı **S5**'te eklenir |
+| Ink AAR `minSdkVersion` = 26 | **Doğrulanmadı** — bağımlılık eklenince kontrol edilecek |
+| M0 (cihazda açılış) | **Açık** — bağlı cihaz/emülatör yok (`adb devices` boş) |
 
 ## Yeniden değerlendirme tetikleri
 
