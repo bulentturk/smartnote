@@ -2,7 +2,7 @@
 
 S Pen öncelikli, native Android (Kotlin + Jetpack Compose + Jetpack Ink) not alma, PDF çalışma ve teknik çizim ortamı.
 
-> **Durum: Faz 0 — şartname ve mimari.** Bu depoda henüz çalışan uygulama kodu yok. İçerik; geliştirmenin temelini oluşturan şartname, mimari, veri modeli ve kütüphane değerlendirmesidir. Hiçbir özellik "tamamlandı" olarak işaretlenmemiştir.
+> **Durum: Faz 0 — şartname ve mimari.** Bu depoda henüz çalışan uygulama kodu yok. İçerik; geliştirmenin temelini oluşturan şartname, mimari, veri modeli, kütüphane değerlendirmesi ve Faz 1 uygulama planıdır. Hiçbir özellik "tamamlandı" olarak işaretlenmemiştir.
 
 ## Neden
 
@@ -17,11 +17,11 @@ Mevcut not uygulamaları ya yalnızca not alır (Samsung Notes, Goodnotes), ya y
 | 3 | Android telefonlar |
 | Ayrıca | Samsung DeX (klavye + fare) |
 
-Minimum API seviyesi, seçilen mürekkep kütüphanesinin gereksinimine göre belirlenir (bkz. [docs/LIBRARIES.md](docs/LIBRARIES.md)); geçici hedef `minSdk 26`.
+`minSdk 26` — gerekçe ve doğrulama adımları: [ADR-0001](docs/ADR/0001-ink-api-ve-minsdk.md).
 
 ## Teknoloji özeti
 
-Kotlin · Jetpack Compose · Jetpack Ink (`androidx.ink`) · ML Kit Digital Ink Recognition · Room + SQLite FTS · Coroutines/Flow · DataStore · WorkManager · Storage Access Framework · MVVM + modüler mimari.
+Kotlin · Jetpack Compose · Jetpack Ink (`androidx.ink` 1.0.0) · ML Kit Digital Ink Recognition · Room + SQLite FTS · Coroutines/Flow · DataStore · WorkManager · Storage Access Framework · MVVM + modüler mimari.
 
 Ayrıntılı gerekçe ve sürüm doğrulaması: [docs/LIBRARIES.md](docs/LIBRARIES.md).
 
@@ -31,6 +31,8 @@ Ayrıntılı gerekçe ve sürüm doğrulaması: [docs/LIBRARIES.md](docs/LIBRARI
 | --- | --- |
 | [PROJECT_SPEC.md](PROJECT_SPEC.md) | Ürün şartnamesi: tasarım, mürekkep motoru, tanıma, PDF, dışa aktarma, teknik araçlar, yenilikçi özellikler, kabul kriterleri |
 | [ROADMAP.md](ROADMAP.md) | 4 faz, çıkış kriterleri, riskler |
+| [docs/PHASE1-PLAN.md](docs/PHASE1-PLAN.md) | Faz 1 somut plan: modüller, dosya yazma sırası, araç zinciri, ilk derleme kilometre taşı M0 |
+| [docs/ADR/0001-ink-api-ve-minsdk.md](docs/ADR/0001-ink-api-ve-minsdk.md) | ADR: Ink API 1.0.0 (1.1 alfa değil) ve `minSdk 26` kararı |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Modül sınırları, veri akışı, iş parçacığı ve performans modeli |
 | [docs/DATA-MODEL.md](docs/DATA-MODEL.md) | Stroke şeması, defter/sayfa/görev varlıkları, FTS indeksi |
 | [docs/LIBRARIES.md](docs/LIBRARIES.md) | Kütüphane sürümleri, lisanslar, PDF SDK değerlendirmesi |
@@ -44,7 +46,7 @@ git clone https://github.com/bulentturk/smartnote.git
 # Android Studio ile açılır; JDK 17+ ve Android SDK gerekir
 ```
 
-Proje iskeleti oluşturulduğunda bu bölüm gerçek derleme komutlarıyla güncellenecektir.
+İskelet adımları, sırası ve bitti kriterleri [docs/PHASE1-PLAN.md](docs/PHASE1-PLAN.md) §1–§4 içinde tanımlıdır. Proje oluşturulduğunda bu bölüm gerçek derleme komutlarıyla güncellenecektir.
 
 ## Geliştirme kuralları
 
@@ -53,6 +55,7 @@ Proje iskeleti oluşturulduğunda bu bölüm gerçek derleme komutlarıyla günc
 3. Gerçek Samsung tablet üzerinde doğrulanamayan S Pen özellikleri (basınç, eğim, hover, palm rejection, uzaktan hareket) "doğrulanmadı" olarak listelenir.
 4. Kullanıcı izni olmadan kişisel notlar, ses kayıtları ve teknik dokümanlar harici servislere gönderilmez.
 5. Lisansı belirsiz üçüncü taraf SDK'lar entegre edilmez.
+6. Dinamik sürüm (`+`, `latest.release`) kullanılmaz; tüm sürümler `gradle/libs.versions.toml` içinde kilitlidir.
 
 ## Lisans
 

@@ -12,37 +12,41 @@ Son güncelleme: 2026-12-01 · Durum: Faz 0
 - [x] `PROJECT_SPEC.md` (ürün şartnamesi)
 - [x] Mimari ve veri modeli belgeleri
 - [x] Kütüphane ve lisans değerlendirmesi
-- [ ] Geliştirme ortamının incelenmesi (JDK, Android Studio, SDK, Gradle, gerçek cihaz)
-- [ ] Android proje iskeleti ve ilk başarılı derleme (`./gradlew assembleDebug`)
+- [x] Faz 1 somut uygulama planı: [docs/PHASE1-PLAN.md](docs/PHASE1-PLAN.md)
+- [x] ADR-0001: Ink API 1.0.0 + `minSdk 26` — [docs/ADR/0001-ink-api-ve-minsdk.md](docs/ADR/0001-ink-api-ve-minsdk.md)
+- [ ] Geliştirme ortamının incelenmesi (JDK 17, Android Studio, SDK, Gradle, gerçek cihaz)
+- [ ] Android proje iskeleti ve ilk başarılı derleme (M0)
 
-**Çıkış kriteri:** Boş bir Compose ekranı gerçek cihazda/emülatörde açılıyor ve derleme hatasız.
+**Çıkış kriteri:** Boş bir Compose ekranı gerçek cihazda/emülatörde açılıyor ve derleme hatasız (M0, bkz. PHASE1-PLAN §4).
 
 > Not: Android projesini oluşturmak, derlemek ve APK üretmek yerel makine erişimi gerektirir. Depo bu adıma hazırdır; iskelet ilk derlemeden önce oluşturulur.
 
 ## Faz 1 — Temel akıllı defter
 
-- [ ] Ana ekran ve kütüphane (defter/klasör ızgarası, favoriler, son kullanılanlar)
-- [ ] Klasör, defter, sayfa yönetimi (oluştur, yeniden adlandır, sırala, sil, geri dönüşüm kutusu)
-- [ ] Ink Engine: stroke yakalama, InProgressStrokes ile düşük gecikmeli ıslak mürekkep, Stroke olarak kuruma
-- [ ] Kalemler: tükenmez, kurşun, fosforlu, marker (ilk set) + renk/kalınlık/şeffaflık
-- [ ] Silgiler: stroke silme, alan silgisi
-- [ ] Seçim: kement ve dikdörtgen; taşıma, ölçekleme, döndürme
-- [ ] Geri al / ileri al
-- [ ] Otomatik kayıt ve çökme sonrası kurtarma
-- [ ] Tanıma: ML Kit `TR_TR` + `EN` modelleri, arka planda çalışma, model indirme yönetimi
-- [ ] Arama: FTS indeksi, sonuçta sayfa + bölge vurgusu
-- [ ] PDF okuma ve üzerine el yazısı açıklama
-- [ ] PDF dışa aktarma (tek/çok sayfa, aranabilir PDF)
+Adım adım plan, dosya sırası ve bitti kriterleri: [docs/PHASE1-PLAN.md](docs/PHASE1-PLAN.md).
+
+- [ ] S0 Ana ekran ve kütüphane (defter/klasör ızgarası, favoriler, son kullanılanlar)
+- [ ] S1 `:core:model`
+- [ ] S2 `:core:database`
+- [ ] S3 `:core:ui` + navigasyon
+- [ ] S4 `:document` — klasör, defter, sayfa yönetimi (oluştur, yeniden adlandır, sırala, sil, geri dönüşüm kutusu)
+- [ ] S5 `:ink` — stroke yakalama, düşük gecikmeli ıslak mürekkep, kuruma; kalemler (tükenmez, kurşun, fosforlu, marker), silgi, seçim, geri/ileri al
+- [ ] S6 `:recognition` — ML Kit `TR_TR` + `EN`, arka planda tanıma, model indirme yönetimi
+- [ ] S7 `:search` — FTS indeksi, sonuçta sayfa + bölge vurgusu
+- [ ] S8 `:pdf` — PDF okuma, üzerine el yazısı açıklama, dışa aktarma (tek/çok sayfa, aranabilir PDF)
+- [ ] S9 `:backup` — `.smartnote` paketi, otomatik kayıt ve çökme sonrası kurtarma
+- [ ] S10 `:capture` — widget, paylaşım menüsü, hızlı not
 - [ ] Kurulabilir APK
 
 **Çıkış kriteri:** Şartnamenin §12 kabul kriterlerinden en az 9'u gerçek cihazda kanıtla karşılanır.
 
 ## Faz 2 — Profesyonel çalışma
 
-- [ ] Gelişmiş PDF düzenleme (metin/görsel değiştirme — SDK kararına bağlı)
+- [ ] Gelişmiş PDF düzenleme (metin/görsel değiştirme — SDK kararına bağlı, ADR gerekir)
 - [ ] Aranabilir PDF katmanı ve açıklamaların kalıcı/geri alınabilir dışa aktarımı
 - [ ] Şablon kütüphanesi (Cornell, teknik, planlama, izometrik, milimetrik)
 - [ ] Çoklu sekme ve bölünmüş ekran çalışma modu
+- [ ] Programatik özel fırçalar gerekirse Ink 1.1.x geçişi (ADR-0002)
 - [ ] Akıllı şekiller (elle çizileni geometrik nesneye dönüştürme)
 - [ ] Katmanlar ve kilit
 - [ ] Mühendislik araçları (cetvel, açıölçer, pergel, ölçülendirme, ızgaraya yapışma)
@@ -84,9 +88,10 @@ Emülatörde anlamlı biçimde test edilemeyen, cihaz gerektiren maddeler. Bunla
 
 | Risk | Etki | Azaltma |
 | --- | --- | --- |
-| Ink API 1.1 alfa sürümünde API değişikliği | Orta | Kararlı `1.0.0` ile başla; özel fırça programatik tanımı gerekiyorsa 1.1.x'e geçiş planla |
+| Ink API 1.1 alfa sürümünde API değişikliği | Orta | Kararlı `1.0.0` ile başlanır (ADR-0001); özel fırça gerekirse ADR-0002 ile 1.1.x'e geçilir |
 | ML Kit model boyutu (~20 MB/dil) | Düşük | Modeller yalnızca kullanıcı seçince indirilsin; Wi-Fi koşulu |
 | PDF motorunun lisans/maliyet sınırı | Yüksek | Faz 1'de açık kaynak (Apache-2.0) yol; ileri düzenleme için SDK kararı ayrı |
 | Büyük PDF ve uzun defterlerde bellek | Yüksek | Sayfa bazlı bellek yönetimi, görünür alan dışını boşaltma, ölçüm zorunlu |
 | FTS5 gereksinimi (Room varsayılanı FTS4) | Orta | Önce FTS4 ile başla; gerekirse paketli SQLite değerlendir |
 | El yazısı tanıma hatası (Türkçe karakterler) | Orta | Kullanıcı düzeltmesi + kişisel sözlük akışı |
+| İlk derleme takılması (SDK/JDK uyumsuzluğu) | Orta | PHASE1-PLAN §1 ortam doğrulaması, M0 kapısı |
