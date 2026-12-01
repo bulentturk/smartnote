@@ -13,7 +13,7 @@ Her adım **yeşil derleme + yeşil test** ile biter. Adım sırası atlanmaz; s
 | Mürekkep | `androidx.ink:*` **1.0.0** (tek sürüm ref) | [ADR-0001](ADR/0001-ink-api-ve-minsdk.md) |
 | minSdk | **26** | [ADR-0001](ADR/0001-ink-api-ve-minsdk.md) |
 | JDK | **17** (toolchain + `jvmTarget`) | AGP gereksinimi |
-| Kotlin | **2.x** + `org.jetbrains.kotlin.plugin.compose` | Kotlin 2.0'dan itibaren Compose derleyicisi Kotlin ile birlikte `<br>`(ayrı `composeOptions` sürümü kullanılmaz) |
+| Kotlin | **2.x** + `org.jetbrains.kotlin.plugin.compose` | Kotlin 2.0'dan itibaren Compose derleyicisi Kotlin ile birlikte gelir; ayrı `composeOptions` sürümü kullanılmaz |
 | AGP / Gradle | İskelet gününde **son kararlı** AGP ve onun desteklediği son kararlı Gradle; sayılar `libs.versions.toml` içinde kilitlenir | Resmî uyumluluk tablosu |
 | compileSdk / targetSdk | İskelet günündeki güncel kararlı SDK; `targetSdk = compileSdk` | Resmî sürüm notları |
 | Sürüm yönetimi | Tek `gradle/libs.versions.toml`; dinamik sürüm (`+`, `latest.release`) **yasak** | — |
@@ -31,7 +31,7 @@ Sayılar tahminle yazılmaz: iskelet gününde resmî kaynaktan okunur, aynı de
 3. `gradle/wrapper/gradle-wrapper.properties` içine `distributionSha256Sum` eklenir.
 4. `gradle.properties`: `org.gradle.jvmargs`, `android.useAndroidX=true`, `android.nonTransitiveRClass=true`, `org.gradle.caching=true`, konfigürasyon önbelleği açık.
 5. `settings.gradle.kts`: `dependencyResolutionManagement` yalnız `google()` + `mavenCentral()`, `failOnProjectRepos = true`.
-6. `local.properties` (SDK yolu) **commit edilmez** (.gitignore'da).
+6. `local.properties` (SDK yolu) **commit edilmez** (`.gitignore` içinde).
 
 Doğrulama: `./gradlew --version` çıktısı JDK 17 ve seçilen Gradle sürümünü gösterir.
 
@@ -69,13 +69,13 @@ Oluşturulacak dosyalar:
 - `app/src/main/AndroidManifest.xml`
 - `app/src/main/kotlin/<paket>/SmartnoteApp.kt`, `MainActivity.kt`, `ui/AppNavHost.kt`, `ui/library/LibraryScreen.kt`
 - `app/src/main/res/values/strings.xml` (varsayılan Türkçe), `app/src/main/res/values-en/strings.xml`
-- `app/src/main/res/values/themes.xml` (Material 3, açık/koyu/AMOLED/kağıt tonu renk şeması)
+- `app/src/main/res/values/themes.xml` (Material 3; açık/koyu/AMOLED/kağıt tonu renk şeması)
 
 Bitti kriteri: `./gradlew :app:assembleDebug` **exit 0** + `./gradlew :app:installDebug` cihazda açılır, boş "Kütüphane" ekranı görünür, logcat'te crash yok.
 
 ### S1 — `:core:model`
 
-`StrokePoint.kt`, `Stroke.kt`, `Tool.kt`, `BrushPreset.kt`, `Notebook.kt`, `Page.kt`, `Layer.kt`, `PageTemplate.kt`, `Ids.kt` + `StrokePointCodecTest.kt` (round-trip, basınç/eğim/zaman alanları).
+`StrokePoint.kt`, `Stroke.kt`, `Tool.kt`, `BrushPreset.kt`, `Notebook.kt`, `Page.kt`, `Layer.kt`, `PageTemplate.kt`, `Ids.kt` + `StrokePointCodecTest.kt` (round-trip; basınç/eğim/zaman alanları).
 
 Bitti: `./gradlew :core:model:testDebugUnitTest` exit 0.
 
@@ -89,7 +89,7 @@ Bitti: migration testi ve FTS testi geçer.
 
 `SmartnoteTheme.kt`, `ThemeMode.kt` (açık/koyu/AMOLED/kağıt), `Type.kt`, ortak bileşenler (`NotebookCard`, `EmptyState`, `TopBar`), `AppNavHost` gerçek rotalarla.
 
-Bitti: dört tema ve TR/EN arasında geçiş yapan önizleme/test; `assembleDebug` yeşil.
+Bitti: dört tema ve TR/EN arasında geçiş; `assembleDebug` yeşil.
 
 ### S4 — `:document`
 
@@ -127,7 +127,7 @@ Bitti: PDF açılıyor, üzerine el yazısı yazılıyor, dışa aktarılan PDF 
 
 ### S10 — `:capture`
 
-`QuickNoteActivity.kt`, `QuickNoteWidget.kt` (Glance), `ShareReceiver.kt` (ACTION_SEND), `InboxUseCase.kt`.
+`QuickNoteActivity.kt`, `QuickNoteWidget.kt` (Glance), `ShareReceiver.kt` (`ACTION_SEND`), `InboxUseCase.kt`.
 
 ---
 
@@ -139,7 +139,7 @@ Bitti: PDF açılıyor, üzerine el yazısı yazılıyor, dışa aktarılan PDF 
 2. `./gradlew :app:testDebugUnitTest` → exit 0 (S0'da boş test seti kabul)
 3. `./gradlew :app:installDebug` → cihazda açılıyor
 4. Uygulama adı, tema ve boş Kütüphane ekranı görünüyor; logcat'te `FATAL EXCEPTION` yok
-5. Üretilen APK yolu ve boyutu `docs/PHASE1-PLAN.md` sonuna "M0 kanıtı" olarak işlenir
+5. Üretilen APK yolu ve boyutu bu belgenin sonuna "M0 kanıtı" olarak işlenir
 
 **M0 geçmeden S1 başlamaz.**
 
