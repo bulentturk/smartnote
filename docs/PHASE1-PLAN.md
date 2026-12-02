@@ -1,6 +1,6 @@
 # Faz 1 — Somut Uygulama Planı
 
-Durum: S1–S5 tamamlandı (kod var), S6 sırada · Tarih: 2026-12-02 · Bağlayıcı belge
+Durum: S1–S6 tamamlandı (kod var), S7 sırada · Tarih: 2026-12-02 · Bağlayıcı belge
 
 Her adım **yeşil derleme + yeşil test** ile biter. Adım sırası atlanmaz; sonraki adım kendi testleri geçmeden başlamaz.
 
@@ -138,9 +138,15 @@ Sınırlar (dürüstçe):
 
 ### S6 — `:recognition`
 
-`InkRecognizer.kt` (arayüz), `MlKitRecognizer.kt` (`tr`, `en`), `FakeRecognizer.kt`, `RecognitionQueue.kt` (tek kuyruk, sınırlı eşzamanlılık), `ModelDownloadManager.kt` (`TR_TR`/`EN` indirme + Wi-Fi koşulu).
+`RecognitionModels.kt` (`InkRecognizer` arayüzü, dil/istek/sonuç tipleri), `InkMapper.kt` (stroke → ML Kit girdisi), `MlKitRecognizer.kt` (`tr-TR`, `en-US`), `FakeRecognizer.kt`, `RecognitionQueue.kt` (tek kuyruk, sınırlı eşzamanlılık), `MlKitModelStore.kt` + `ModelDownload.kt` (model indirme/silme + Wi-Fi koşulu).
 
-Bitti: `FakeRecognizer` ile uçtan uca test; gerçek model yalnız cihazda indirilip denenir, sonuç ölçülür.
+Bitti: `FakeRecognizer` ile uçtan uca test; gerçek model yalnız cihazda indirilip denenir, sonuç ölçülür — **tamamlandı** (2026-12-02, gerçek model indirmesi ve tanıması cihazda denenmedi).
+
+`:recognition` modülü `com.google.mlkit:digital-ink-recognition:19.0.0` ile kuruldu (16 KB sayfa destekli 29 Ağustos 2025 sürümü); model kodları resmî listeden doğrulandı: Türkçe `tr-TR`, İngilizce `en-US`. `InkMapper` kayıtlı vektörel stroke'ları `z` sırasıyla ML Kit girdisine çevirir; `MlKitRecognizer` model indirilmemişse ağa çıkmadan `ModelMissing` döner, yazma alanını sayfa sınır kutusundan verir ve sonucu aday listesiyle yayınlar. `RecognitionQueue` tek kuyruk ve varsayılan 1 eşzamanlılıkla çalışır; `MlKitModelStore` modelleri `RemoteModelManager` ile indirir, durumunu sorar ve siler, Wi-Fi koşulunu hem `DownloadConditions.requireWifi()` hem de `ConnectivityManager` denetimiyle uygular. `RecognitionRepository` sonuçları `recognition_result` tablosuna yazar. Düzenleyicide **Tanı** düğmesi sayfa mürekkebini tanır, metni cihazda saklar ve kartta gösterir; uygulama kapanıp açılınca sonuç geri gelir. Ayarlar > **El yazısı tanıma** bölümü TR/EN model durumunu, indirme/silme ve "yalnızca Wi-Fi" seçeneğini sunar.
+
+Doğrulama: `:recognition` 13 JVM testi (eşleme/sınır kutusu, sahte tanıyıcı, kuyruk sırası/eşzamanlılık sınırı/hata, dil kodları), `:document` 14 (3 yeni tanıma deposu testi), `:core:model` 14 — toplam 41 birim testi; SM-X920'de `:app` 13 enstrümantasyon testi (yeni: sahte tanıyıcıyla çizim → **Tanı** → metin → defter kapatılıp açılınca metin duruyor; boş sayfada düğme pasif; ayarlarda model bölümü) ve `:core:database` 12 testi yeşil; `assembleDebug` yeşil.
+
+Sınırlar (dürüstçe): gerçek ML Kit modeli bu testlerde indirilmedi ve gerçek el yazısı tanıması cihazda denenmedi; uçtan uca akış `FakeRecognizer` iledir. Türkçe tanıma doğruluğu, kullanıcı düzeltmesi (`recognition_result.is_user_edited` alanı hazır, arayüzü yok), çok satırlı sayfa için yazma alanı ipucu ve tanıma gecikmesi ölçülmedi. Dil, arayüz dilinden seçilir (TR→`tr-TR`, EN→`en-US`); ayrı el yazısı dili seçici sonraki adımdadır.
 
 ### S7 — `:search`
 

@@ -31,9 +31,17 @@ class AppSettings(context: Context) {
         prefs.edit().putString(KEY_LANGUAGE, language.tag).apply()
     }
 
+    /** El yazısı modeli indirmeleri varsayılan olarak yalnızca Wi-Fi ile yapılır. */
+    fun recognitionWifiOnly(): Boolean = prefs.getBoolean(KEY_RECOGNITION_WIFI_ONLY, true)
+
+    fun setRecognitionWifiOnly(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_RECOGNITION_WIFI_ONLY, enabled).apply()
+    }
+
     companion object {
         const val PREFS_NAME = "smartnote_settings"
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_LANGUAGE = "language"
+        const val KEY_RECOGNITION_WIFI_ONLY = "recognition_wifi_only"
     }
 }

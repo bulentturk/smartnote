@@ -14,7 +14,7 @@ Doğrulama tarihi: 2026-12-01. Sürümler resmî kaynaklardan okunmuştur; doğr
 
 | Kütüphane | Sürüm | Lisans/Şartlar | Not |
 | --- | --- | --- | --- |
-| ML Kit Digital Ink Recognition | `com.google.mlkit:digital-ink-recognition` (sürüm sabitlenmedi) | Google APIs Terms of Service (tescilli, ücretsiz, cihaz üstü) | Türkçe modeli doğrulandı: `TR_TR` (ve `TR_TR_GESTURE`). İngilizce: `EN`/`en-US`. Model başına ~20 MB, isteğe bağlı indirme, tanıma tamamen çevrimdışı. API seviye 23+ ister. |
+| ML Kit Digital Ink Recognition | `com.google.mlkit:digital-ink-recognition` **19.0.0** (29 Ağustos 2025) | Google APIs Terms of Service (tescilli, ücretsiz, cihaz üstü) | Resmî model kodları: Türkçe `tr-TR`, İngilizce `en-US`; tanıma tamamen cihazda, model başına ~20 MB, isteğe bağlı indirme. API seviye 23+ ister. 16 KB sayfa destekli sürüm. |
 | Alternatif | — | — | MyScript (tescilli, ticari), PaddleOCR tabanlı çözümler (Apache-2.0 ama mobil el yazısı için uygunluk belirsiz). Faz 1 için gerekli değil. |
 
 **Sınır:** ML Kit temel el yazısı API'si matematiksel ifade tanıma sağlamaz; bu ayrı modül olarak değerlendirilir.

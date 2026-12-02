@@ -3,10 +3,12 @@ package com.bulent.smartnote.document
 import com.bulent.smartnote.core.database.entity.LayerEntity
 import com.bulent.smartnote.core.database.entity.NotebookEntity
 import com.bulent.smartnote.core.database.entity.PageEntity
+import com.bulent.smartnote.core.database.entity.RecognitionResultEntity
 import com.bulent.smartnote.core.database.entity.StrokeEntity
 import com.bulent.smartnote.core.model.Layer
 import com.bulent.smartnote.core.model.Notebook
 import com.bulent.smartnote.core.model.Page
+import com.bulent.smartnote.core.model.RecognitionRecord
 import com.bulent.smartnote.core.model.Stroke
 
 /*
@@ -95,6 +97,16 @@ internal fun StrokeEntity.toModel(): Stroke = Stroke(
     z = z,
     opacity = opacity,
     pressureCurve = pressureCurve,
+)
+
+internal fun RecognitionResultEntity.toModel(): RecognitionRecord = RecognitionRecord(
+    id = id,
+    pageId = pageId,
+    text = text,
+    languageTag = languageTag,
+    confidence = confidence,
+    recognizerVersion = recognizerVer,
+    createdAt = createdAt,
 )
 
 internal fun Stroke.toEntity(): StrokeEntity = StrokeEntity(

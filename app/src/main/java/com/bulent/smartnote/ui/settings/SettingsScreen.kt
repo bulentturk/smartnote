@@ -7,30 +7,38 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bulent.smartnote.R
 import com.bulent.smartnote.core.ui.component.SmartnoteTopBar
 import com.bulent.smartnote.core.ui.locale.AppLanguage
 import com.bulent.smartnote.core.ui.theme.ThemeMode
+import com.bulent.smartnote.recognition.HandwritingLanguage
 
 /**
- * Ayarlar: tema modu (açık/koyu/AMOLED/kâğıt) ve arayüz dili (TR/EN). Seçimler anında
- * uygulanır ve `AppSettings` ile kalıcı tutulur.
+ * Ayarlar: tema modu, arayüz dili ve el yazısı tanıma modelleri. Tema/dil seçimleri anında
+ * uygulanır ve `AppSettings` ile kalıcı tutulur. Modeller yalnızca kullanıcı "İndir"e basınca
+ * indirilir; tanıma cihazda çalışır.
  */
 @Composable
 fun SettingsScreen(
@@ -38,9 +46,12 @@ fun SettingsScreen(
     onThemeModeChange: (ThemeMode) -> Unit,
     language: AppLanguage,
     onLanguageChange: (AppLanguage) -> Unit,
+    recognitionModels: RecognitionModelsViewModel,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val models by recognitionModels.state.collectAsStateWithLifecycle()
+
     Scaffold(
         modifier = modifier
             .fillMaxSize()
@@ -82,8 +93,101 @@ fun SettingsScreen(
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(24.dp))
+            SectionTitle(stringResource(R.string.settings_recognition_title))
+            Text(
+                text = stringResource(R.string.settings_recognition_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Column(modifier = Modifier.testTag(RECOGNITION_MODELS_TAG)) {
+                HandwritingLanguage.entries.forEach { option ->
+                    ModelRow(
+                        language = option,
+                        downloaded = models.downloaded[option] == true,
+                        busy = option in models.busy,
+                        onDownload = { recognitionModels.download(option) },
+                        onDelete = { recognitionModels.delete(option) },
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_wifi_only),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Switch(
+                    checked = models.wifiOnly,
+                    onCheckedChange = recognitionModels::setWifiOnly,
+                )
+            }
+            models.message?.let { message ->
+                Text(
+                    text = stringResource(message.messageResource()),
+                    modifier = Modifier
+                        .padding(vertical = 4.dp)
+                        .testTag(RECOGNITION_MODEL_MESSAGE_TAG),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun ModelRow(
+    language: HandwritingLanguage,
+    downloaded: Boolean,
+    busy: Boolean,
+    onDownload: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(MODEL_ROW_TAG_PREFIX + language.name.lowercase())
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(language.labelResource()),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = stringResource(
+                    if (downloaded) {
+                        R.string.model_status_downloaded
+                    } else {
+                        R.string.model_status_not_downloaded
+                    },
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        when {
+            busy -> CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                strokeWidth = 2.dp,
+            )
+            downloaded -> TextButton(onClick = onDelete) {
+                Text(stringResource(R.string.model_action_delete))
+            }
+            else -> TextButton(onClick = onDownload) {
+                Text(stringResource(R.string.model_action_download))
+            }
+        }
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
 }
 
 @Composable
@@ -131,4 +235,17 @@ private fun AppLanguage.labelResource(): Int = when (this) {
     AppLanguage.ENGLISH -> R.string.language_english
 }
 
+private fun HandwritingLanguage.labelResource(): Int = when (this) {
+    HandwritingLanguage.TURKISH -> R.string.model_turkish
+    HandwritingLanguage.ENGLISH -> R.string.model_english
+}
+
+private fun ModelMessage.messageResource(): Int = when (this) {
+    ModelMessage.WIFI_REQUIRED -> R.string.model_wifi_required
+    ModelMessage.DOWNLOAD_FAILED -> R.string.model_download_failed
+}
+
 const val TAG = "screen-settings"
+const val RECOGNITION_MODELS_TAG = "settings-recognition-models"
+const val RECOGNITION_MODEL_MESSAGE_TAG = "settings-recognition-message"
+const val MODEL_ROW_TAG_PREFIX = "model-row-"

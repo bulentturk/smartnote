@@ -30,6 +30,24 @@
     <string name="editor_title">Page</string>
     <string name="action_undo">Undo</string>
     <string name="editor_hint">Start writing with your pen</string>
+    <string name="action_recognize">Recognize</string>
+    <string name="editor_recognizing">Recognizing…</string>
+    <string name="editor_recognized_title">Recognized text</string>
+    <string name="recognition_no_ink">Nothing to recognize</string>
+    <string name="recognition_model_missing">The handwriting model is not downloaded. Download it from Settings › Handwriting recognition.</string>
+    <string name="recognition_failed">Recognition failed</string>
+
+    <string name="settings_recognition_title">Handwriting recognition</string>
+    <string name="settings_recognition_hint">Recognition runs on this device. Download a language model to use it (about 20 MB per language).</string>
+    <string name="settings_wifi_only">Download over Wi-Fi only</string>
+    <string name="model_turkish">Turkish handwriting</string>
+    <string name="model_english">English handwriting</string>
+    <string name="model_status_downloaded">Downloaded</string>
+    <string name="model_status_not_downloaded">Not downloaded</string>
+    <string name="model_action_download">Download</string>
+    <string name="model_action_delete">Delete</string>
+    <string name="model_wifi_required">A Wi-Fi connection is required to download a model</string>
+    <string name="model_download_failed">The model could not be downloaded</string>
 
     <plurals name="stroke_count">
         <item quantity="one">%1$d stroke</item>

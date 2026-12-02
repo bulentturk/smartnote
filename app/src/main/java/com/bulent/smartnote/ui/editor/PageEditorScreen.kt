@@ -1,8 +1,10 @@
 package com.bulent.smartnote.ui.editor
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -15,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bulent.smartnote.R
@@ -23,9 +26,10 @@ import com.bulent.smartnote.core.ui.component.SmartnoteTopBar
 import com.bulent.smartnote.ink.InkSurface
 
 /**
- * Sayfa düzenleyici: mürekkep yüzeyi + geri al. Kalemle yazılan çizimler vektörel stroke
- * olarak kaydedilir. Araç seçimi (kurşun/fosforlu), silgi, seçim ve yakınlaştırma
- * sonraki adımlardadır; bu yüzden arayüzde karşılığı olmayan düğme yoktur.
+ * Sayfa düzenleyici: mürekkep yüzeyi, geri al ve el yazısını metne dönüştürme. Kalemle yazılan
+ * çizimler vektörel stroke olarak kaydedilir; tanıma cihazda yapılır ve sonuç sayfayla birlikte
+ * saklanır. Araç seçimi (kurşun/fosforlu), silgi, seçim ve yakınlaştırma sonraki adımlardadır;
+ * bu yüzden arayüzde karşılığı olmayan düğme yoktur.
  */
 @Composable
 fun PageEditorScreen(
@@ -45,6 +49,21 @@ fun PageEditorScreen(
                 onBack = onBack,
                 backContentDescription = stringResource(R.string.action_back),
                 actions = {
+                    TextButton(
+                        onClick = { viewModel.recognize() },
+                        enabled = state.strokes.isNotEmpty() && !state.recognizing,
+                        modifier = Modifier.testTag(RECOGNIZE_TAG),
+                    ) {
+                        Text(
+                            stringResource(
+                                if (state.recognizing) {
+                                    R.string.editor_recognizing
+                                } else {
+                                    R.string.action_recognize
+                                },
+                            ),
+                        )
+                    }
                     TextButton(
                         onClick = { viewModel.undo() },
                         enabled = state.strokes.isNotEmpty(),
@@ -97,11 +116,54 @@ fun PageEditorScreen(
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                state.recognitionError?.let { error ->
+                    Text(
+                        text = stringResource(error.messageResource()),
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(16.dp)
+                            .testTag(RECOGNITION_ERROR_TAG),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                state.recognizedText?.takeIf { it.isNotBlank() }?.let { text ->
+                    Card(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(16.dp)
+                            .testTag(RECOGNIZED_TEXT_TAG),
+                    ) {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                            Text(
+                                text = stringResource(R.string.editor_recognized_title),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                text = text,
+                                modifier = Modifier.padding(top = 4.dp),
+                                style = MaterialTheme.typography.bodyLarge,
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
 }
 
+private fun RecognitionError.messageResource(): Int = when (this) {
+    RecognitionError.NO_INK -> R.string.recognition_no_ink
+    RecognitionError.MODEL_MISSING -> R.string.recognition_model_missing
+    RecognitionError.FAILED -> R.string.recognition_failed
+}
+
 const val TAG = "screen-editor"
 const val INK_SURFACE_TAG = "ink-surface"
 const val UNDO_TAG = "action-undo"
+const val RECOGNIZE_TAG = "action-recognize"
+const val RECOGNIZED_TEXT_TAG = "recognized-text"
+const val RECOGNITION_ERROR_TAG = "recognition-error"

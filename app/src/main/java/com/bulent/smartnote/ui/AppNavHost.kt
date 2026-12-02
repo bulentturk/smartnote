@@ -15,12 +15,16 @@ import androidx.navigation.navArgument
 import com.bulent.smartnote.core.model.NotebookId
 import com.bulent.smartnote.core.ui.locale.AppLanguage
 import com.bulent.smartnote.core.ui.theme.ThemeMode
+import com.bulent.smartnote.data.AppSettings
 import com.bulent.smartnote.data.DatabaseProvider
 import com.bulent.smartnote.data.DocumentContainer
+import com.bulent.smartnote.data.RecognitionProvider
+import com.bulent.smartnote.recognition.HandwritingLanguage
 import com.bulent.smartnote.ui.editor.EditorViewModel
 import com.bulent.smartnote.ui.editor.PageEditorScreen
 import com.bulent.smartnote.ui.library.LibraryScreen
 import com.bulent.smartnote.ui.library.LibraryViewModel
+import com.bulent.smartnote.ui.settings.RecognitionModelsViewModel
 import com.bulent.smartnote.ui.settings.SettingsScreen
 import com.bulent.smartnote.ui.trash.TrashScreen
 import com.bulent.smartnote.ui.trash.TrashViewModel
@@ -88,6 +92,9 @@ fun AppNavHost(
                             notebooks = documents.notebooks,
                             pages = documents.pages,
                             inkRepository = documents.strokes,
+                            recognitions = documents.recognitions,
+                            recognizer = RecognitionProvider.recognizer(context),
+                            language = language.toHandwritingLanguage(),
                         )
                     }
                 },
@@ -111,13 +118,29 @@ fun AppNavHost(
         }
 
         composable(Routes.SETTINGS) {
+            val modelsViewModel: RecognitionModelsViewModel = viewModel(
+                factory = viewModelFactory {
+                    initializer {
+                        RecognitionModelsViewModel(
+                            store = RecognitionProvider.modelStore(context),
+                            settings = AppSettings(context),
+                        )
+                    }
+                },
+            )
             SettingsScreen(
                 themeMode = themeMode,
                 onThemeModeChange = onThemeModeChange,
                 language = language,
                 onLanguageChange = onLanguageChange,
+                recognitionModels = modelsViewModel,
                 onBack = { navController.popBackStack() },
             )
         }
     }
+}
+
+private fun AppLanguage.toHandwritingLanguage(): HandwritingLanguage = when (this) {
+    AppLanguage.TURKISH -> HandwritingLanguage.TURKISH
+    AppLanguage.ENGLISH -> HandwritingLanguage.ENGLISH
 }

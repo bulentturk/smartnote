@@ -8,7 +8,15 @@ import com.bulent.smartnote.core.model.PageId
 import com.bulent.smartnote.core.model.Stroke
 import com.bulent.smartnote.document.NotebookRepository
 import com.bulent.smartnote.document.PageRepository
+import com.bulent.smartnote.document.RecognitionRepository
 import com.bulent.smartnote.document.StrokeRepository
+import com.bulent.smartnote.recognition.HandwritingLanguage
+import com.bulent.smartnote.recognition.InkMapper
+import com.bulent.smartnote.recognition.InkRecognizer
+import com.bulent.smartnote.recognition.RecognitionOutcome
+import com.bulent.smartnote.recognition.RecognitionQueue
+import com.bulent.smartnote.recognition.RecognitionRequest
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +25,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Tanıma akışında arayüzün göstereceği hata türleri. */
+enum class RecognitionError {
+    NO_INK,
+    MODEL_MISSING,
+    FAILED,
+}
+
 data class EditorUiState(
     val loading: Boolean = true,
     val notebookTitle: String = "",
@@ -24,27 +39,39 @@ data class EditorUiState(
     val layerId: LayerId? = null,
     val strokes: List<Stroke> = emptyList(),
     val nextZ: Int = 0,
+    val recognizing: Boolean = false,
+    /** Sayfada saklanan en son tanıma sonucu (uygulama yeniden açılınca da görünür). */
+    val recognizedText: String? = null,
+    val recognitionError: RecognitionError? = null,
 )
 
 /**
  * Sayfa düzenleyici durumu. Defterin ilk sayfasını açar (yoksa oluşturur), ilk katmanı
- * hazırlar ve sayfanın vektörel mürekkebini yükler. Tüm veritabanı işleri
- * `Dispatchers.IO` üzerindedir.
+ * hazırlar, sayfanın vektörel mürekkebini ve son tanıma sonucunu yükler. Tüm veritabanı işleri
+ * `Dispatchers.IO` üzerindedir; tanıma tek kuyrukta ([RecognitionQueue]) çalışır.
  */
 class EditorViewModel(
     private val notebookId: NotebookId,
     private val notebooks: NotebookRepository,
     private val pages: PageRepository,
     private val inkRepository: StrokeRepository,
+    private val recognitions: RecognitionRepository,
+    private val recognizer: InkRecognizer,
+    private val language: HandwritingLanguage,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(EditorUiState())
     val state: StateFlow<EditorUiState> = _state.asStateFlow()
 
+    private val queue = RecognitionQueue(recognizer = recognizer, scope = viewModelScope)
+
     private var pageId: PageId? = null
     private var layerId: LayerId? = null
 
     init {
+        viewModelScope.launch {
+            queue.results.collect { result -> handleRecognition(result) }
+        }
         openPage()
     }
 
@@ -61,6 +88,7 @@ class EditorViewModel(
                     layerId = layer.id,
                     strokes = inkRepository.listByPage(page.id),
                     nextZ = inkRepository.nextZ(page.id),
+                    recognizedText = recognitions.latest(page.id)?.text,
                 )
             }
             pageId = opened.pageId
@@ -72,6 +100,7 @@ class EditorViewModel(
                 layerId = opened.layerId,
                 strokes = opened.strokes,
                 nextZ = opened.nextZ,
+                recognizedText = opened.recognizedText,
             )
         }
     }
@@ -92,6 +121,70 @@ class EditorViewModel(
         }
     }
 
+    /**
+     * Sayfadaki tüm çizimleri seçili dil modeliyle tanır. Model indirilmemişse ağa çıkılmaz;
+     * sonuç [RecognitionError.MODEL_MISSING] olarak arayüze döner.
+     */
+    fun recognize() {
+        val id = pageId ?: return
+        if (_state.value.recognizing) return
+        val strokes = _state.value.strokes
+        if (strokes.isEmpty()) {
+            _state.update { it.copy(recognitionError = RecognitionError.NO_INK) }
+            return
+        }
+
+        _state.update { it.copy(recognizing = true, recognitionError = null) }
+        val submitted = queue.submit(
+            RecognitionQueue.Task(
+                id = UUID.randomUUID().toString(),
+                request = RecognitionRequest(
+                    pageId = id,
+                    language = language,
+                    ink = InkMapper.toInk(strokes),
+                ),
+            ),
+        )
+        if (!submitted) {
+            _state.update {
+                it.copy(recognizing = false, recognitionError = RecognitionError.FAILED)
+            }
+        }
+    }
+
+    private suspend fun handleRecognition(result: RecognitionQueue.Result) {
+        val currentPage = pageId ?: return
+        if (result.task.request.pageId != currentPage) return
+
+        when (val outcome = result.outcome) {
+            is RecognitionOutcome.Recognized -> {
+                val saved = withContext(Dispatchers.IO) {
+                    recognitions.save(
+                        pageId = currentPage,
+                        text = outcome.text,
+                        languageTag = result.task.request.language.bcp47,
+                        confidence = outcome.candidates.firstOrNull()?.score?.toDouble(),
+                        recognizerVersion = recognizer.version,
+                    )
+                }
+                _state.update {
+                    it.copy(
+                        recognizing = false,
+                        recognizedText = saved.text,
+                        recognitionError = null,
+                    )
+                }
+            }
+            RecognitionOutcome.NoInk -> fail(RecognitionError.NO_INK)
+            is RecognitionOutcome.ModelMissing -> fail(RecognitionError.MODEL_MISSING)
+            is RecognitionOutcome.Failed -> fail(RecognitionError.FAILED)
+        }
+    }
+
+    private fun fail(error: RecognitionError) {
+        _state.update { it.copy(recognizing = false, recognitionError = error) }
+    }
+
     private suspend fun publish() {
         val id = pageId ?: return
         val (loaded, nextZ) = withContext(Dispatchers.IO) {
@@ -100,11 +193,17 @@ class EditorViewModel(
         _state.update { it.copy(strokes = loaded, nextZ = nextZ) }
     }
 
+    override fun onCleared() {
+        queue.close()
+        super.onCleared()
+    }
+
     private data class OpenedPage(
         val title: String,
         val pageId: PageId,
         val layerId: LayerId,
         val strokes: List<Stroke>,
         val nextZ: Int,
+        val recognizedText: String?,
     )
 }

@@ -1,6 +1,6 @@
 # ROADMAP — Geliştirme Yolu Haritası
 
-Son güncelleme: 2026-12-02 · Durum: Faz 0 tamam (M0 kapandı)
+Son güncelleme: 2026-12-02 · Durum: Faz 0 tamam (M0 kapandı), Faz 1'de S1–S6 tamam
 
 İşaretler: `[x]` depo içinde yapıldı · `[ ]` yapılmadı. **Hiçbir özellik gerçek cihazda doğrulanmadan tamamlandı sayılmaz.**
 
@@ -32,7 +32,7 @@ Adım adım plan, dosya sırası ve bitti kriterleri: [docs/PHASE1-PLAN.md](docs
 - [x] S3 `:core:ui` + navigasyon — dört tema (açık/koyu/AMOLED/kâğıt), tipografi, `SmartnoteTopBar`/`EmptyState`/`NotebookCard`, gerçek rotalı `AppNavHost` (kütüphane ↔ ayarlar), TR/EN geçişi; 5 UI testi SM-X920'de yeşil (2026-12-02)
 - [x] S4 `:document` — defter/sayfa depoları ve use case'ler; kütüphane gerçek veriye bağlı (defter oluşturma, sayfa sayısı, çöpe taşıma, geri dönüşüm kutusu ve geri yükleme); 7 birim + 8 UI testi yeşil (2026-12-02). Klasör yönetimi ve kalıcı silme arayüzü sonraki adımlarda
 - [x] S5 `:ink` — kalem/parmak yakalama (Compose), avuç içi reddi, ıslak mürekkep çizimi, vektörel stroke kaydı (`StrokeRepository`), sayfa düzenleyici ve geri al; 14 birim + 2 UI testi yeşil (2026-12-02). Silgi, seçim, araç seçici ve eğim yakalama sonraki adımlarda; S Pen basıncı/av uç içi gerçek kalemle doğrulanmadı
-- [ ] S6 `:recognition` — ML Kit `TR_TR` + `EN`, arka planda tanıma, model indirme yönetimi
+- [x] S6 `:recognition` — ML Kit `digital-ink-recognition:19.0.0` (`tr-TR`/`en-US`), tek kuyrukta tanıma, model indirme/silme ve Wi-Fi koşulu; düzenleyicide **Tanı** + sonucun saklanması, ayarlarda model yönetimi; 13 birim + 3 uçtan uca UI testi yeşil (2026-12-02). Gerçek model indirmesi/tanıması cihazda denenmedi; dil arayüz diline bağlı
 - [ ] S7 `:search` — FTS indeksi, sonuçta sayfa + bölge vurgusu
 - [ ] S8 `:pdf` — PDF okuma, üzerine el yazısı açıklama, dışa aktarma (tek/çok sayfa, aranabilir PDF)
 - [ ] S9 `:backup` — `.smartnote` paketi, otomatik kayıt ve çökme sonrası kurtarma

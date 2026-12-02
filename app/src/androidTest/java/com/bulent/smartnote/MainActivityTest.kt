@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -19,15 +20,21 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.bulent.smartnote.data.AppSettings
 import com.bulent.smartnote.data.DatabaseProvider
+import com.bulent.smartnote.data.RecognitionProvider
+import com.bulent.smartnote.recognition.FakeRecognizer
 import com.bulent.smartnote.ui.editor.INK_SURFACE_TAG
+import com.bulent.smartnote.ui.editor.RECOGNIZED_TEXT_TAG
+import com.bulent.smartnote.ui.editor.RECOGNIZE_TAG
 import com.bulent.smartnote.ui.editor.UNDO_TAG
 import com.bulent.smartnote.ui.library.FIELD_TITLE_TAG
 import com.bulent.smartnote.ui.library.TAG as LIBRARY_TAG
+import com.bulent.smartnote.ui.settings.RECOGNITION_MODELS_TAG
 import com.bulent.smartnote.ui.settings.TAG as SETTINGS_TAG
 import com.bulent.smartnote.ui.trash.TAG as TRASH_TAG
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -61,6 +68,8 @@ class MainActivityTest {
                             DatabaseProvider.get(context).notebookDao().deleteAll()
                         }
                     }
+                    // Tanıma akışı ağ ve model indirmesi gerektirmeden test edilir.
+                    RecognitionProvider.recognizerOverride = FakeRecognizer()
                     base.evaluate()
                 }
             }
@@ -70,6 +79,11 @@ class MainActivityTest {
 
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(resetState).around(composeRule)
+
+    @After
+    fun clearRecognizerOverride() {
+        RecognitionProvider.recognizerOverride = null
+    }
 
     private fun settingsPrefs() = ApplicationProvider.getApplicationContext<Context>()
         .getSharedPreferences(AppSettings.PREFS_NAME, Context.MODE_PRIVATE)
@@ -207,6 +221,44 @@ class MainActivityTest {
         composeRule.onNodeWithTag(UNDO_TAG).performClick()
 
         waitForText("1 çizgi")
+    }
+
+    @Test
+    fun tanimaMetniUretirVeDefterYenidenAcilincaKalir() {
+        createNotebook("Tanıma")
+        openEditor("Tanıma")
+        drawStroke()
+        waitForText("1 çizgi")
+
+        composeRule.onNodeWithTag(RECOGNIZE_TAG).performClick()
+        waitForText(FakeRecognizer.DEFAULT_TEXT)
+        composeRule.onNodeWithTag(RECOGNIZED_TEXT_TAG).assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Geri").performClick()
+        waitForText("Tanıma")
+        openEditor("Tanıma")
+
+        waitForText(FakeRecognizer.DEFAULT_TEXT)
+        composeRule.onNodeWithTag(RECOGNIZED_TEXT_TAG).assertIsDisplayed()
+    }
+
+    @Test
+    fun yaziYokkenTaniDugmesiPasiftir() {
+        createNotebook("Boş tanıma")
+        openEditor("Boş tanıma")
+
+        composeRule.onNodeWithTag(RECOGNIZE_TAG).assertIsNotEnabled()
+    }
+
+    @Test
+    fun ayarlardaElYazisiModelleriListelenir() {
+        composeRule.onNodeWithContentDescription("Ayarlar").performClick()
+
+        composeRule.onNodeWithTag(SETTINGS_TAG).assertIsDisplayed()
+        composeRule.onNodeWithTag(RECOGNITION_MODELS_TAG).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Türkçe el yazısı").assertIsDisplayed()
+        composeRule.onNodeWithText("İngilizce el yazısı").assertIsDisplayed()
+        composeRule.onNodeWithText("Yalnızca Wi-Fi ile indir").performScrollTo().assertIsDisplayed()
     }
 
     @Test
