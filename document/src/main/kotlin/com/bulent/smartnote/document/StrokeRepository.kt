@@ -1,0 +1,33 @@
+package com.bulent.smartnote.document
+
+import com.bulent.smartnote.core.database.dao.StrokeDao
+import com.bulent.smartnote.core.model.PageId
+import com.bulent.smartnote.core.model.Stroke
+
+/**
+ * Sayfa mürekkebi deposu. Stroke'lar vektörel nokta listesi olarak (`points` BLOB, kodek v1)
+ * saklanır; raster görüntü üretilmez.
+ */
+class StrokeRepository(private val strokeDao: StrokeDao) {
+
+    fun listByPage(pageId: PageId): List<Stroke> =
+        strokeDao.listByPage(pageId).map { it.toModel() }
+
+    fun countByPage(pageId: PageId): Int = strokeDao.countByPage(pageId)
+
+    /** Yeni çizim için sıradaki `z` değeri (aynı sayfadaki en büyük `z` + 1). */
+    fun nextZ(pageId: PageId): Int =
+        (strokeDao.listByPage(pageId).maxOfOrNull { it.z } ?: -1) + 1
+
+    fun save(stroke: Stroke) = strokeDao.insert(stroke.toEntity())
+
+    /**
+     * Son çizimi geri alır. Kayıt silinmez, `deleted_at` doldurulur; böylece ileride
+     * yedek/geri alma geçmişi bozulmadan okunabilir.
+     */
+    fun undoLast(pageId: PageId, now: Long = System.currentTimeMillis()): Boolean {
+        val last = strokeDao.listByPage(pageId).maxByOrNull { it.z } ?: return false
+        strokeDao.softDelete(last.id, now)
+        return true
+    }
+}

@@ -1,20 +1,26 @@
 package com.bulent.smartnote
 
 import android.content.Context
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.bulent.smartnote.data.AppSettings
 import com.bulent.smartnote.data.DatabaseProvider
+import com.bulent.smartnote.ui.editor.INK_SURFACE_TAG
+import com.bulent.smartnote.ui.editor.UNDO_TAG
 import com.bulent.smartnote.ui.library.FIELD_TITLE_TAG
 import com.bulent.smartnote.ui.library.TAG as LIBRARY_TAG
 import com.bulent.smartnote.ui.settings.TAG as SETTINGS_TAG
@@ -87,6 +93,23 @@ class MainActivityTest {
         waitForText(title)
     }
 
+    private fun openEditor(title: String) {
+        composeRule.onNodeWithText(title).performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag(INK_SURFACE_TAG).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun drawStroke() {
+        composeRule.onNodeWithTag(INK_SURFACE_TAG).performTouchInput {
+            swipe(
+                start = centerLeft + Offset(40f, 0f),
+                end = centerRight - Offset(40f, 0f),
+                durationMillis = 120,
+            )
+        }
+    }
+
     @Test
     fun acilistaKutuphaneEkraniGosterilir() {
         composeRule.onNodeWithTag(LIBRARY_TAG).assertIsDisplayed()
@@ -154,6 +177,36 @@ class MainActivityTest {
         composeRule.onNodeWithContentDescription("Yeni defter").performClick()
 
         composeRule.onNodeWithText("Oluştur").assertIsNotEnabled()
+    }
+
+    @Test
+    fun cizimKaydedilirVeDefterYenidenAcilincaKalir() {
+        createNotebook("Çizim")
+        openEditor("Çizim")
+
+        drawStroke()
+        waitForText("1 çizgi")
+
+        composeRule.onNodeWithContentDescription("Geri").performClick()
+        waitForText("Çizim")
+        openEditor("Çizim")
+
+        waitForText("1 çizgi")
+        composeRule.onNodeWithText("Kalemle yazmaya başla").assertDoesNotExist()
+    }
+
+    @Test
+    fun geriAlSonCizimiKaldirir() {
+        createNotebook("Geri al")
+        openEditor("Geri al")
+        drawStroke()
+        waitForText("1 çizgi")
+        drawStroke()
+        waitForText("2 çizgi")
+
+        composeRule.onNodeWithTag(UNDO_TAG).performClick()
+
+        waitForText("1 çizgi")
     }
 
     @Test

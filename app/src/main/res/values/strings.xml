@@ -27,6 +27,15 @@
     <string name="trash_empty_title">Çöp kutusu boş</string>
     <string name="trash_empty">Çöpe taşınan defterler burada görünür ve geri yüklenebilir.</string>
 
+    <string name="editor_title">Sayfa</string>
+    <string name="action_undo">Geri al</string>
+    <string name="editor_hint">Kalemle yazmaya başla</string>
+
+    <plurals name="stroke_count">
+        <item quantity="one">%1$d çizgi</item>
+        <item quantity="other">%1$d çizgi</item>
+    </plurals>
+
     <plurals name="notebook_page_count">
         <item quantity="one">%1$d sayfa</item>
         <item quantity="other">%1$d sayfa</item>

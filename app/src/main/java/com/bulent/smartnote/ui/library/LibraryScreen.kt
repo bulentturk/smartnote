@@ -39,15 +39,17 @@ import com.bulent.smartnote.R
 import com.bulent.smartnote.core.ui.component.EmptyState
 import com.bulent.smartnote.core.ui.component.NotebookCard
 import com.bulent.smartnote.core.ui.component.SmartnoteTopBar
+import com.bulent.smartnote.core.model.NotebookId
 import com.bulent.smartnote.document.NotebookSummary
 
 /**
- * Kütüphane: gerçek veritabanından defter listesi. Yeni defter oluşturma ve çöpe taşıma
- * çalışır; defter açma (sayfa düzenleyici) S5'te geleceği için kartlar tıklanabilir değildir.
+ * Kütüphane: gerçek veritabanından defter listesi. Yeni defter oluşturma, çöpe taşıma ve
+ * defteri açma (sayfa düzenleyici) çalışır.
  */
 @Composable
 fun LibraryScreen(
     viewModel: LibraryViewModel,
+    onOpenNotebook: (NotebookId) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenTrash: () -> Unit,
     modifier: Modifier = Modifier,
@@ -126,6 +128,7 @@ fun LibraryScreen(
                 items(state.notebooks, key = { it.notebook.id.value }) { summary ->
                     NotebookItem(
                         summary = summary,
+                        onOpen = { onOpenNotebook(summary.notebook.id) },
                         onMoveToTrash = { viewModel.onMoveToTrash(summary.notebook.id) },
                     )
                 }
@@ -147,6 +150,7 @@ fun LibraryScreen(
 @Composable
 private fun NotebookItem(
     summary: NotebookSummary,
+    onOpen: () -> Unit,
     onMoveToTrash: () -> Unit,
 ) {
     Column {
@@ -157,6 +161,7 @@ private fun NotebookItem(
                 summary.pageCount,
                 summary.pageCount,
             ),
+            onClick = onOpen,
         )
         TextButton(
             onClick = onMoveToTrash,

@@ -1,6 +1,6 @@
 # Faz 1 — Somut Uygulama Planı
 
-Durum: S1–S4 tamamlandı (kod var), S5 sırada · Tarih: 2026-12-02 · Bağlayıcı belge
+Durum: S1–S5 tamamlandı (kod var), S6 sırada · Tarih: 2026-12-02 · Bağlayıcı belge
 
 Her adım **yeşil derleme + yeşil test** ile biter. Adım sırası atlanmaz; sonraki adım kendi testleri geçmeden başlamaz.
 
@@ -121,9 +121,20 @@ Sınırlar: defter açma (sayfa düzenleyici) S5'e ait olduğu için kartlar tı
 
 ### S5 — `:ink`
 
-`InkSurface.kt` (Compose; ıslak mürekkep + `Stroke` birleşimi), `StrokeCollector.kt` (stylus/parmak ayrımı), `PalmFilter.kt`, `BrushPresets.kt` (tükenmez, kurşun, fosforlu, marker), `EraserController.kt`, `SelectionController.kt` + `PalmFilterTest.kt`, `SelectionBoundsTest.kt`.
+`InkSurface.kt` (Compose; ıslak mürekkep çizimi + biten çizimin `Stroke`'a dönüşmesi), `PalmFilter.kt` (kalem/parmak ayrımı ve avuç içi reddi), `StrokeBuilder.kt` (örnek → `StrokePoint` dönüşümü), `InkInput.kt` (`PointerTool`, `InkSample`) + `PalmFilterTest.kt`, `StrokeBuilderTest.kt`. `:document` tarafında `StrokeRepository` (kaydet, oku, `nextZ`, geri al) ve `PageRepository.defaultLayer`. `:app` tarafında `PageEditorScreen` + `EditorViewModel` ve `editor/{notebookId}` rotası; kütüphane kartı artık defteri açar.
 
-Bitti: gerçek cihazda kalemle çizim yapılıyor, avuç içi istenmeyen çizgi bırakmıyor, silme ve geri al çalışıyor. **Emülatörle S Pen basıncı/eğimi doğrulanmaz; "doğrulanmadı" olarak işaretlenir.**
+**Araç kararı (S5, 2026-12-02):** Yakalama ve ıslak mürekkep çizimi Compose `pointerInput` + `Canvas` ile yapıldı, `androidx.ink` bu adımda kullanılmadı. Gerekçe: (1) kalıcı biçim bizim vektörel nokta kodekimiz (kodek v1, 14 bayt/nokta); Ink'in stroke nesnesi mesh/fırça tabanlı olduğu için yine nokta toplamamız gerekiyor, Ink yalnız çizim katmanı ekliyordu; (2) Ink'in tahminli (predicted) ıslak mürekkep ve gelişmiş silgi boru hattı ölçüm gerektiriyor ve bu adımın kapsamı yakalama + kayıt. `androidx.ink:ink-authoring:1.0.0` Google Maven'de mevcut (doğrulandı); ADR-0001'deki hedef korunuyor, Ink'e geçiş gecikme ölçümüyle ayrı adımda yapılacak.
+
+Bitti: gerçek cihazda kalemle çizim yapılıyor, çizim vektörel olarak kaydediliyor, uygulama kapanıp açılınca geri geliyor, geri alma ve avuç içi reddi kuralları çalışıyor — **kısmen tamamlandı** (2026-12-02).
+
+Doğrulananlar: `:ink` 14 JVM testi (avuç içi reddi: kalem aşağıdayken parmak yok sayılır, kalem kalktıktan sonra 1,5 sn pencere, pencere sonrası parmak çizimi, bilinmeyen araç, sıfırlama; toplayıcı: basınç `0..65535`, eğim `-127..127`, göreli zaman ve `UInt16` kırpma, tek dokunuş → tek noktalı stroke); `:document` 11 JVM testi (`StrokeRepository`: kaydet/oku, `nextZ`, geri al, geri alınan kaydın silinmeyip işaretlenmesi); `:app` 10 enstrümantasyon testi (SM-X920) — bunlardan ikisi yeni: parmak sürüklemesiyle çizim kaydedilip "1 çizgi" görünüyor ve defter kapatılıp yeniden açıldığında çizgi duruyor; iki çizimden sonra "Geri al" sayıyı 1'e düşürüyor. `:core:database` 12, `:core:model` 14 test yine yeşil; `assembleDebug` yeşil.
+
+Sınırlar (dürüstçe):
+- **Silgi ve seçim bu adımda yok.** `EraserController`/`SelectionController`/`BrushPresets` dosyaları oluşturulmadı; arayüzde karşılığı olmayan düğme bırakılmadı. Ön ayarlar `:core:model`deki `BrushPreset` ile hazır, düzenleyici şimdilik tükenmez kalem kullanıyor; araç seçici sonraki adımda.
+- **Eğim (tilt) yakalanmıyor:** Compose `PointerInputChange` eğim eksenini vermiyor; kodek ve toplayıcı eğim alanını destekliyor ama şu an 0 yazılıyor. Gerçek eğim için `MotionEvent` (`AXIS_TILT`) tabanlı yakalama gerekir.
+- **S Pen basıncı ve avuç içi reddi gerçek kalemle doğrulanmadı.** Testler parmak (dokunma) girdisiyle ve birim testleriyle koştu; S Pen basınç eğrisi, hover ve gerçek avuç içi davranışı "doğrulanmadı" durumundadır.
+- Gecikme ölçülmedi; "düşük gecikmeli" iddiası yok. Islak mürekkep, her hareket olayında canlı nokta listesinin yeniden çizilmesiyle yapılıyor (ölçüm yapılmadan performans iddiası yazılmaz).
+- Sayfa koordinatları yüzey pikselidir; yakınlaştırma/kaydırma ve sayfa boyutu eşlemesi sonraki adımdadır. Çizim sayfaya sığmazsa taşan kısım kaydedilir ama görünmez.
 
 ### S6 — `:recognition`
 

@@ -7,13 +7,18 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.bulent.smartnote.core.model.NotebookId
 import com.bulent.smartnote.core.ui.locale.AppLanguage
 import com.bulent.smartnote.core.ui.theme.ThemeMode
 import com.bulent.smartnote.data.DatabaseProvider
 import com.bulent.smartnote.data.DocumentContainer
+import com.bulent.smartnote.ui.editor.EditorViewModel
+import com.bulent.smartnote.ui.editor.PageEditorScreen
 import com.bulent.smartnote.ui.library.LibraryScreen
 import com.bulent.smartnote.ui.library.LibraryViewModel
 import com.bulent.smartnote.ui.settings.SettingsScreen
@@ -25,6 +30,10 @@ object Routes {
     const val LIBRARY = "library"
     const val SETTINGS = "settings"
     const val TRASH = "trash"
+    const val NOTEBOOK_ID_ARG = "notebookId"
+    const val EDITOR = "editor/{$NOTEBOOK_ID_ARG}"
+
+    fun editor(notebookId: NotebookId): String = "editor/${notebookId.value}"
 }
 
 @Composable
@@ -56,8 +65,36 @@ fun AppNavHost(
             )
             LibraryScreen(
                 viewModel = viewModel,
+                onOpenNotebook = { notebookId -> navController.navigate(Routes.editor(notebookId)) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenTrash = { navController.navigate(Routes.TRASH) },
+            )
+        }
+
+        composable(
+            route = Routes.EDITOR,
+            arguments = listOf(navArgument(Routes.NOTEBOOK_ID_ARG) { type = NavType.StringType }),
+        ) { entry ->
+            val notebookId = NotebookId.of(
+                requireNotNull(entry.arguments?.getString(Routes.NOTEBOOK_ID_ARG)) {
+                    "Düzenleyici rotası defter kimliği olmadan açıldı"
+                },
+            )
+            val viewModel: EditorViewModel = viewModel(
+                factory = viewModelFactory {
+                    initializer {
+                        EditorViewModel(
+                            notebookId = notebookId,
+                            notebooks = documents.notebooks,
+                            pages = documents.pages,
+                            inkRepository = documents.strokes,
+                        )
+                    }
+                },
+            )
+            PageEditorScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
             )
         }
 

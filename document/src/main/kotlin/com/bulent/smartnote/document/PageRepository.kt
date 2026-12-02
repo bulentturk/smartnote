@@ -71,4 +71,18 @@ class PageRepository(
     }
 
     fun deletePage(id: PageId) = pageDao.deleteById(id)
+
+    fun layersOf(pageId: PageId): List<Layer> = layerDao.listByPage(pageId).map { it.toModel() }
+
+    /**
+     * Sayfanın ilk katmanı; eski (katmansız) sayfalar için varsayılan katmanı oluşturur.
+     * Mürekkep her zaman bir katmana yazılır (`stroke.layer_id` yabancı anahtarı).
+     */
+    fun defaultLayer(pageId: PageId): Layer {
+        val existing = layerDao.listByPage(pageId).firstOrNull()
+        if (existing != null) return existing.toModel()
+        val layer = Layer(id = LayerId.random(), pageId = pageId, z = 0)
+        layerDao.insert(layer.toEntity())
+        return layer
+    }
 }
