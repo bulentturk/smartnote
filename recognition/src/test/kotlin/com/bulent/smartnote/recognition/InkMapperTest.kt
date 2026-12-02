@@ -61,6 +61,50 @@ class InkMapperTest {
     }
 
     @Test
+    fun zamanDamgalariCizimlerArasindaMonotonArtar() {
+        val ink = InkMapper.toInk(
+            listOf(
+                stroke(
+                    z = 0,
+                    StrokePoint(x = 0f, y = 0f, t = 0),
+                    StrokePoint(x = 1f, y = 1f, t = 25),
+                ),
+                stroke(
+                    z = 1,
+                    StrokePoint(x = 2f, y = 2f, t = 0),
+                    StrokePoint(x = 3f, y = 3f, t = 15),
+                ),
+            ),
+        )
+
+        val times = ink.strokes.flatMap { stroke -> stroke.points.map { it.timeMs } }
+        assertEquals(
+            listOf(0L, 25L, 25L + InkMapper.STROKE_GAP_MS, 40L + InkMapper.STROKE_GAP_MS),
+            times,
+        )
+        assertTrue(
+            "Zaman damgaları çizimler arasında geriye sıçramamalı: $times",
+            times.zipWithNext().all { (first, second) -> first < second },
+        )
+    }
+
+    @Test
+    fun varsayilanSifirZamanlarCizimlerArasindaDaArtar() {
+        val ink = InkMapper.toInk(
+            listOf(
+                stroke(z = 0, StrokePoint(x = 0f, y = 0f)),
+                stroke(z = 1, StrokePoint(x = 1f, y = 1f)),
+                stroke(z = 2, StrokePoint(x = 2f, y = 2f)),
+            ),
+        )
+
+        assertEquals(
+            listOf(0L, InkMapper.STROKE_GAP_MS, InkMapper.STROKE_GAP_MS * 2),
+            ink.strokes.map { it.points.single().timeMs },
+        )
+    }
+
+    @Test
     fun bosCizimlerAtlanir() {
         val ink = InkMapper.toInk(
             listOf(

@@ -30,6 +30,8 @@ class MlKitRecognizer(
         )
         return try {
             val context = RecognitionContext.builder()
+                // ML Kit, ön bağlam alanını zorunlu tutuyor; sayfa bağlamı henüz yok.
+                .setPreContext("")
                 .setWritingArea(
                     WritingArea(
                         request.ink.width.coerceAtLeast(1f),
