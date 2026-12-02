@@ -11,6 +11,33 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  *
  * Göç yalnızca şemayı değiştirir; mevcut satırlar korunur.
  */
+/**
+ * Şema v2 → v3.
+ *
+ * v3: `pdf_annotation` tablosu — PDF içerik parmak izi, sayfa indeksi ve z sırasıyla vektörel
+ * açıklamalar. Açıklama noktaları `StrokePointCodec` BLOB'udur; mevcut tablolar değişmez.
+ */
+val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            "CREATE TABLE IF NOT EXISTS `pdf_annotation` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`document_key` TEXT NOT NULL, " +
+                "`page_index` INTEGER NOT NULL, " +
+                "`z` INTEGER NOT NULL, " +
+                "`color_argb` INTEGER NOT NULL, " +
+                "`width_points` REAL NOT NULL, " +
+                "`opacity` REAL NOT NULL, " +
+                "`points` BLOB NOT NULL, " +
+                "`updated_at` INTEGER NOT NULL)",
+        )
+        database.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_pdf_annotation_document_key_page_index_z` " +
+                "ON `pdf_annotation` (`document_key`, `page_index`, `z`)",
+        )
+    }
+}
+
 val MIGRATION_1_2: Migration = object : Migration(1, 2) {
     override fun migrate(database: SupportSQLiteDatabase) {
         database.execSQL("ALTER TABLE `notebook` ADD COLUMN `archived_at` INTEGER")

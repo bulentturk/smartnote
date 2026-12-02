@@ -5,6 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.bulent.smartnote.core.database.entity.LayerEntity
 import com.bulent.smartnote.core.database.entity.NotebookEntity
 import com.bulent.smartnote.core.database.entity.PageEntity
+import com.bulent.smartnote.core.database.entity.PdfAnnotationEntity
 import com.bulent.smartnote.core.database.entity.SearchDocEntity
 import com.bulent.smartnote.core.database.entity.SearchFtsEntity
 import com.bulent.smartnote.core.database.entity.StrokeEntity
@@ -246,5 +247,64 @@ class DatabaseTest {
 
         assertTrue(db.searchDao().matchFts("toplantılar").isEmpty())
         assertEquals(1, db.searchDao().matchFts("toplantı").size)
+    }
+
+    @Test
+    fun pdfAciklamalariBelgeyeGoreSaklanirVeSilinir() {
+        val points = listOf(
+            StrokePoint(x = 12.5f, y = 34.5f, pressure = 700, t = 0),
+            StrokePoint(x = 56.5f, y = 78.5f, pressure = 900, t = 20),
+        )
+        db.pdfAnnotationDao().insert(
+            PdfAnnotationEntity(
+                documentKey = "sha-abc",
+                pageIndex = 0,
+                z = 0,
+                colorArgb = 0xFF000000.toInt(),
+                widthPoints = 3f,
+                opacity = 1f,
+                points = points,
+                updatedAt = 1L,
+            ),
+        )
+        db.pdfAnnotationDao().insert(
+            PdfAnnotationEntity(
+                documentKey = "sha-abc",
+                pageIndex = 0,
+                z = 1,
+                colorArgb = 0xFFFF0000.toInt(),
+                widthPoints = 5f,
+                opacity = 0.8f,
+                points = points,
+                updatedAt = 2L,
+            ),
+        )
+        db.pdfAnnotationDao().insert(
+            PdfAnnotationEntity(
+                documentKey = "sha-def",
+                pageIndex = 0,
+                z = 0,
+                colorArgb = 0xFF00FF00.toInt(),
+                widthPoints = 2f,
+                opacity = 1f,
+                points = points,
+                updatedAt = 3L,
+            ),
+        )
+
+        val stored = db.pdfAnnotationDao().listByDocument("sha-abc")
+
+        assertEquals(2, stored.size)
+        assertEquals(listOf(0, 1), stored.map { it.z })
+        assertEquals(points, stored[0].points)
+        assertEquals(3f, stored[0].widthPoints, 0.001f)
+        assertEquals(1, db.pdfAnnotationDao().listByDocument("sha-def").size)
+
+        db.pdfAnnotationDao().deleteOne("sha-abc", pageIndex = 0, z = 1)
+        assertEquals(listOf(0), db.pdfAnnotationDao().listByDocument("sha-abc").map { it.z })
+
+        db.pdfAnnotationDao().deleteByDocument("sha-abc")
+        assertTrue(db.pdfAnnotationDao().listByDocument("sha-abc").isEmpty())
+        assertEquals(1, db.pdfAnnotationDao().listByDocument("sha-def").size)
     }
 }

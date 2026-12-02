@@ -45,6 +45,7 @@
     <string name="pdf_exporting">Aktarılıyor…</string>
     <string name="pdf_exported">PDF dışa aktarıldı</string>
     <string name="pdf_export_failed">PDF dışa aktarılamadı</string>
+    <string name="pdf_save_failed">Açıklama kaydedilemedi</string>
     <string name="pdf_previous">Önceki</string>
     <string name="pdf_next">Sonraki</string>
     <string name="pdf_page_counter">%1$d / %2$d</string>

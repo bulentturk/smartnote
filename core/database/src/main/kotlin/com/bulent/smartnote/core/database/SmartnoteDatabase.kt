@@ -9,12 +9,14 @@ import androidx.room.migration.Migration
 import com.bulent.smartnote.core.database.dao.LayerDao
 import com.bulent.smartnote.core.database.dao.NotebookDao
 import com.bulent.smartnote.core.database.dao.PageDao
+import com.bulent.smartnote.core.database.dao.PdfAnnotationDao
 import com.bulent.smartnote.core.database.dao.RecognitionDao
 import com.bulent.smartnote.core.database.dao.SearchDao
 import com.bulent.smartnote.core.database.dao.StrokeDao
 import com.bulent.smartnote.core.database.entity.LayerEntity
 import com.bulent.smartnote.core.database.entity.NotebookEntity
 import com.bulent.smartnote.core.database.entity.PageEntity
+import com.bulent.smartnote.core.database.entity.PdfAnnotationEntity
 import com.bulent.smartnote.core.database.entity.RecognitionResultEntity
 import com.bulent.smartnote.core.database.entity.SearchDocEntity
 import com.bulent.smartnote.core.database.entity.SearchFtsEntity
@@ -33,6 +35,7 @@ import com.bulent.smartnote.core.database.entity.StrokeEntity
         LayerEntity::class,
         StrokeEntity::class,
         RecognitionResultEntity::class,
+        PdfAnnotationEntity::class,
         SearchDocEntity::class,
         SearchFtsEntity::class,
     ],
@@ -48,12 +51,13 @@ abstract class SmartnoteDatabase : RoomDatabase() {
     abstract fun strokeDao(): StrokeDao
     abstract fun recognitionDao(): RecognitionDao
     abstract fun searchDao(): SearchDao
+    abstract fun pdfAnnotationDao(): PdfAnnotationDao
 
     companion object {
-        const val VERSION: Int = 2
+        const val VERSION: Int = 3
         const val FILE_NAME: String = "smartnote.db"
 
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2)
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
 
         fun build(context: Context, name: String = FILE_NAME): SmartnoteDatabase =
             Room.databaseBuilder(context, SmartnoteDatabase::class.java, name)

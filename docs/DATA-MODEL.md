@@ -115,6 +115,29 @@ CREATE TABLE search_doc (
 - Yazım hatası toleransı: sorgu tarafında önek/toleranslı eşleme; indeks tarafında büyütme yok.
 - Silme/güncelleme aynı işlemde `search_fts` ve `search_doc` üzerinde yapılır.
 
+### 4.1 PDF açıklamaları (şema v3, uygulandı)
+
+PDF sayfasına yazılan vektörel açıklamalar içerik parmak iziyle saklanır; böylece dosya farklı bir SAF URI'siyle seçilse de aynı PDF tanınır.
+
+```sql
+CREATE TABLE pdf_annotation (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  document_key  TEXT NOT NULL,   -- PDF içeriğinin SHA-256'sı
+  page_index    INTEGER NOT NULL,
+  z             INTEGER NOT NULL,
+  color_argb    INTEGER NOT NULL,
+  width_points  REAL NOT NULL,
+  opacity       REAL NOT NULL,
+  points        BLOB NOT NULL,   -- StrokePointCodec, sayfa puntosu
+  updated_at    INTEGER NOT NULL
+);
+CREATE INDEX index_pdf_annotation_document_key_page_index_z
+  ON pdf_annotation (document_key, page_index, z);
+```
+
+- Açıklama ekleme belge + sayfa + z ile tek satır yazar; geri alma o satırı siler. Aynı PDF yeniden açıldığında kayıtlar sayfa ve z sırasıyla geri yüklenir.
+- `MIGRATION_2_3` yalnız bu tabloyu/indeksi ekler; mevcut tablolar değişmez.
+
 ## 5. Diğer varlıklar (özet)
 
 | Tablo | Ana alanlar |
@@ -130,16 +153,16 @@ CREATE TABLE search_doc (
 | `audio_take` | id, page_id, file_ref, started_at, duration |
 | `stroke_time_anchor` | id, stroke_id, audio_take_id, offset_ms |
 | `page_version` | id, page_id, version, snapshot_ref, created_at |
-| `pdf_annotation` | id, pdf_doc_id, page_no, kind, payload, created_at |
+| `pdf_annotation` | uygulandı, §4.1 |
 
 ## 6. Dosya tabanlı veriler
 
-- PDF kaynağı ve PDF açıklamaları: uygulama özel dizini + SAF kopyası.
+- PDF kaynağı: SAF üzerinden geçici okunur, uygulama dizinine kopyalanmaz. Açıklamalar `pdf_annotation` tablosunda, PDF içerik SHA-256'sı anahtarıyla saklanır.
 - Görseller ve ses kayıtları: dosya yolu veritabanında, içerik dosyada.
 - Yedek: `.smartnote` paketi (manifest + veritabanı + dosyalar), sürüm numaralı.
 
 ## 7. Göç ve sürümleme
 
-- Şema sürümü `manifest.json` içinde tutulur.
-- Her migration için test: eski şema → yeni şema → veri bütünlüğü kontrolü.
+- Şema sürümü `manifest.json` içinde tutulur; uygulama veritabanı şu an v3'tür (`MIGRATION_1_2`, `MIGRATION_2_3`). Room şema JSON'ları `core/database/schemas` altında sürümlenir.
+- Her migration için eski şema → yeni şema → veri bütünlüğü kontrolü hedeflenir; v2→v3 tablo/indeks SQL'i Room şemasıyla eşleşir.
 - Stroke biçimi sürümlenir; eski defterler açılabilir kalır.

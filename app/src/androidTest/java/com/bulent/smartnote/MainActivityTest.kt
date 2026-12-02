@@ -1,7 +1,9 @@
 package com.bulent.smartnote
 
 import android.content.Context
+import android.util.Log
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -11,7 +13,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -95,8 +99,14 @@ class MainActivityTest {
         .getSharedPreferences(AppSettings.PREFS_NAME, Context.MODE_PRIVATE)
 
     private fun waitForText(text: String) {
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+        try {
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+        } catch (error: ComposeTimeoutException) {
+            Log.e("SMARTNOTE_TEST", "Beklenen metin yok: $text\n${composeRule.onRoot().printToString()}")
+            throw error
         }
     }
 

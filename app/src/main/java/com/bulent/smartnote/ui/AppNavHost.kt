@@ -103,7 +103,12 @@ fun AppNavHost(
         composable(Routes.PDF) {
             val viewModel: PdfViewModel = viewModel(
                 factory = viewModelFactory {
-                    initializer { PdfViewModel(context.applicationContext) }
+                    initializer {
+                        PdfViewModel(
+                            appContext = context.applicationContext,
+                            annotationStore = documents.pdfAnnotations,
+                        )
+                    }
                 },
             )
             PdfScreen(

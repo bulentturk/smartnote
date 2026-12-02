@@ -298,6 +298,7 @@ private fun PdfMessage.textResource(): Int = when (this) {
     PdfMessage.OPEN_FAILED -> R.string.pdf_open_failed
     PdfMessage.EXPORT_FAILED -> R.string.pdf_export_failed
     PdfMessage.EXPORTED -> R.string.pdf_exported
+    PdfMessage.SAVE_FAILED -> R.string.pdf_save_failed
 }
 
 private fun Context.findComponentActivity(): ComponentActivity? = when (this) {

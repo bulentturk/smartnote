@@ -5,6 +5,7 @@ import com.bulent.smartnote.document.CreateNotebookUseCase
 import com.bulent.smartnote.document.CreatePageUseCase
 import com.bulent.smartnote.document.NotebookRepository
 import com.bulent.smartnote.document.PageRepository
+import com.bulent.smartnote.document.PdfAnnotationRepository
 import com.bulent.smartnote.document.RecognitionRepository
 import com.bulent.smartnote.document.ReorderPagesUseCase
 import com.bulent.smartnote.document.StrokeRepository
@@ -19,6 +20,7 @@ class DocumentContainer(database: SmartnoteDatabase) {
     val pages = PageRepository(database.pageDao(), database.layerDao())
     val strokes = StrokeRepository(database.strokeDao())
     val recognitions = RecognitionRepository(database.recognitionDao())
+    val pdfAnnotations = PdfAnnotationRepository(database.pdfAnnotationDao())
 
     val searchIndexer = SearchIndexer(database.searchDao())
     val searchEngine = SearchEngine(database.searchDao())

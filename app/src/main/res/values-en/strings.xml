@@ -45,6 +45,7 @@
     <string name="pdf_exporting">Exporting…</string>
     <string name="pdf_exported">PDF exported</string>
     <string name="pdf_export_failed">Could not export the PDF</string>
+    <string name="pdf_save_failed">Could not save the annotation</string>
     <string name="pdf_previous">Previous</string>
     <string name="pdf_next">Next</string>
     <string name="pdf_page_counter">%1$d / %2$d</string>
