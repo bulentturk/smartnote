@@ -29,7 +29,7 @@ Adım adım plan, dosya sırası ve bitti kriterleri: [docs/PHASE1-PLAN.md](docs
 - [ ] S0 Ana ekran ve kütüphane (defter/klasör ızgarası, favoriler, son kullanılanlar)
 - [x] S1 `:core:model` — stroke nokta kodeki (sürüm 1, 14 baytlık sabit kayıt) + 14 birim testi yeşil (2026-12-02)
 - [x] S2 `:core:database` — Room 2.8.5 şeması v2 (6 varlık + FTS4 arama tablosu), v1→v2 göçü, 12 enstrümantasyon testi SM-X920'de yeşil (2026-12-02)
-- [ ] S3 `:core:ui` + navigasyon
+- [x] S3 `:core:ui` + navigasyon — dört tema (açık/koyu/AMOLED/kâğıt), tipografi, `SmartnoteTopBar`/`EmptyState`/`NotebookCard`, gerçek rotalı `AppNavHost` (kütüphane ↔ ayarlar), TR/EN geçişi; 5 UI testi SM-X920'de yeşil (2026-12-02)
 - [ ] S4 `:document` — klasör, defter, sayfa yönetimi (oluştur, yeniden adlandır, sırala, sil, geri dönüşüm kutusu)
 - [ ] S5 `:ink` — stroke yakalama, düşük gecikmeli ıslak mürekkep, kuruma; kalemler (tükenmez, kurşun, fosforlu, marker), silgi, seçim, geri/ileri al
 - [ ] S6 `:recognition` — ML Kit `TR_TR` + `EN`, arka planda tanıma, model indirme yönetimi

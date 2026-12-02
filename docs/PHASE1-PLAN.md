@@ -103,7 +103,7 @@ Bitti: migration testi ve FTS testi geçer — **tamamlandı** (2026-12-02): `:c
 
 `SmartnoteTheme.kt`, `ThemeMode.kt` (açık/koyu/AMOLED/kağıt), `Type.kt`, ortak bileşenler (`NotebookCard`, `EmptyState`, `TopBar`), `AppNavHost` gerçek rotalarla.
 
-Bitti: dört tema ve TR/EN arasında geçiş; `assembleDebug` yeşil.
+Bitti: dört tema ve TR/EN arasında geçiş; `assembleDebug` yeşil — **tamamlandı** (2026-12-02): `:core:ui` modülünde `ThemeMode` (LIGHT/DARK/AMOLED/PAPER) ve her mod için ayrı `ColorScheme`, serif başlıklı `SmartnoteTypography`, `SmartnoteTopBar`/`EmptyState`/`NotebookCard` bileşenleri ve `ProvideAppLanguage` (yeniden oluşturmadan yerelleştirilmiş `Context`/`Configuration` sağlar). `:app` içinde gerçek rotalar: `library` (başlangıç) ve `settings`; tema/dil seçimi `SharedPreferences` (`AppSettings`) ile kalıcı, `:core:datastore` modülü geldiğinde taşınacak. Doğrulama `./gradlew :app:connectedDebugAndroidTest` (SM-X920): 5 test, 0 hata — açılış, gezinme + geri, tema seçiminin uygulanması ve kaydı, dil değişiminin metinleri çevirmesi, varsayılan Türkçe açılış. Not: tema *renkleri* piksel düzeyinde değil, seçili durum ve kalıcılık üzerinden doğrulandı.
 
 ### S4 — `:document`
 

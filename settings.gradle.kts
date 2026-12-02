@@ -18,3 +18,4 @@ rootProject.name = "SMARTNOTE"
 include(":app")
 include(":core:model")
 include(":core:database")
+include(":core:ui")

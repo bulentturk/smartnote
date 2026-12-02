@@ -2,5 +2,17 @@
 <resources>
     <string name="app_name">SMARTNOTE</string>
     <string name="library_title">Kütüphane</string>
+    <string name="library_empty_title">Kütüphane boş</string>
     <string name="library_empty">Henüz defter yok.</string>
+    <string name="action_settings">Ayarlar</string>
+    <string name="action_back">Geri</string>
+    <string name="settings_title">Ayarlar</string>
+    <string name="settings_theme_title">Tema</string>
+    <string name="settings_language_title">Dil</string>
+    <string name="theme_light">Açık</string>
+    <string name="theme_dark">Koyu</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="theme_paper">Kâğıt</string>
+    <string name="language_turkish">Türkçe</string>
+    <string name="language_english">İngilizce</string>
 </resources>
