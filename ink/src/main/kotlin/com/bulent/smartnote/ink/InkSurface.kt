@@ -47,11 +47,12 @@ fun InkSurface(
     nextZ: Int,
     onStrokeFinished: (Stroke) -> Unit,
     modifier: Modifier = Modifier,
+    backgroundColor: Color = Color.White,
     palmFilter: PalmFilter = remember { PalmFilter() },
 ) {
     var livePoints by remember { mutableStateOf<List<StrokePoint>>(emptyList()) }
 
-    Box(modifier = modifier.background(Color.White)) {
+    Box(modifier = modifier.background(backgroundColor)) {
         Canvas(
             modifier = Modifier
                 .fillMaxSize()

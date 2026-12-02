@@ -51,6 +51,7 @@ import com.bulent.smartnote.document.NotebookSummary
 fun LibraryScreen(
     viewModel: LibraryViewModel,
     onOpenNotebook: (NotebookId) -> Unit,
+    onOpenPdf: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenTrash: () -> Unit,
@@ -73,6 +74,12 @@ fun LibraryScreen(
             SmartnoteTopBar(
                 title = stringResource(R.string.library_title),
                 actions = {
+                    TextButton(
+                        onClick = onOpenPdf,
+                        modifier = Modifier.testTag(PDF_ACTION_TAG),
+                    ) {
+                        Text(stringResource(R.string.pdf_title))
+                    }
                     IconButton(onClick = onOpenSearch) {
                         Icon(
                             imageVector = Icons.Filled.Search,
@@ -217,3 +224,4 @@ private fun NewNotebookDialog(
 
 const val TAG = "screen-library"
 const val FIELD_TITLE_TAG = "field-notebook-title"
+const val PDF_ACTION_TAG = "action-pdf"

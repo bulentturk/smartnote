@@ -26,6 +26,8 @@ import com.bulent.smartnote.ui.editor.EditorViewModel
 import com.bulent.smartnote.ui.editor.PageEditorScreen
 import com.bulent.smartnote.ui.library.LibraryScreen
 import com.bulent.smartnote.ui.library.LibraryViewModel
+import com.bulent.smartnote.ui.pdf.PdfScreen
+import com.bulent.smartnote.ui.pdf.PdfViewModel
 import com.bulent.smartnote.ui.search.SearchScreen
 import com.bulent.smartnote.ui.search.SearchViewModel
 import com.bulent.smartnote.ui.settings.RecognitionModelsViewModel
@@ -37,6 +39,7 @@ import com.bulent.smartnote.ui.trash.TrashViewModel
 object Routes {
     const val LIBRARY = "library"
     const val SEARCH = "search"
+    const val PDF = "pdf"
     const val SETTINGS = "settings"
     const val TRASH = "trash"
     const val NOTEBOOK_ID_ARG = "notebookId"
@@ -90,9 +93,22 @@ fun AppNavHost(
             LibraryScreen(
                 viewModel = viewModel,
                 onOpenNotebook = { notebookId -> navController.navigate(Routes.editor(notebookId)) },
+                onOpenPdf = { navController.navigate(Routes.PDF) },
                 onOpenSearch = { navController.navigate(Routes.SEARCH) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenTrash = { navController.navigate(Routes.TRASH) },
+            )
+        }
+
+        composable(Routes.PDF) {
+            val viewModel: PdfViewModel = viewModel(
+                factory = viewModelFactory {
+                    initializer { PdfViewModel(context.applicationContext) }
+                },
+            )
+            PdfScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
             )
         }
 

@@ -1,6 +1,6 @@
 # Faz 1 — Somut Uygulama Planı
 
-Durum: S1–S7 tamamlandı (kod var), S8 sırada · Tarih: 2026-12-02 · Bağlayıcı belge
+Durum: S1–S8 çekirdeği tamamlandı (kod var), S9 sırada · Tarih: 2026-12-02 · Bağlayıcı belge
 
 Her adım **yeşil derleme + yeşil test** ile biter. Adım sırası atlanmaz; sonraki adım kendi testleri geçmeden başlamaz.
 
@@ -162,9 +162,15 @@ Sınırlar (dürüstçe): yalnız `ink` kaynağı indeksleniyor; klavye/PDF/tag 
 
 ### S8 — `:pdf`
 
-`PdfDocumentSource.kt` (SAF), `PdfPageRenderer.kt` (platform `PdfRenderer`), `PdfAnnotationLayer.kt` (el yazısı/açıklama), `PdfTextExtractor.kt` (PdfBox-Android), `PdfExport.kt` (tek/seçili/bütün, aranabilir PDF).
+`PdfDocumentSource.kt` (SAF + platform `PdfRenderer`), `PdfPageSize.kt`/`PdfPageLayout`, `PdfAnnotationStroke.kt`, `PdfInkMapper.kt`, `PdfExporter.kt`; uygulama tarafında `PdfScreen.kt`/`PdfViewModel.kt`. PDFBox-Android ve metin çıkarma bu adımda kullanılmadı.
 
-Bitti: PDF açılıyor, üzerine el yazısı yazılıyor, dışa aktarılan PDF başka okuyucuda açılıyor.
+Bitti: PDF açılıyor, üzerine el yazısı yazılıyor, dışa aktarılan PDF başka okuyucuda açılıyor — **çekirdek tamamlandı** (2026-12-02).
+
+`:pdf` modülü SAF ile seçilen belgeyi `ParcelFileDescriptor` + `PdfRenderer` ile açar; `PdfDocumentSource` sayfa sayısını ve punto boyutlarını verir, sayfaları tek bir kilit altında beyaz zeminli ARGB bitmap'e çizer (varsayılan 1600 px genişlik). `PdfPageLayout` sayfayı en-boy oranını koruyarak ekrana sığdırır. Açıklamalar `PdfAnnotationStroke` olarak **sayfa puntosunda** tutulur; `PdfInkMapper` ekran pikseli ↔ punto dönüşümünü yoğunluk (dp) farkını da hesaba katarak yapar, böylece yakınlaştırma/dışa aktarma çözünürlüğü değişse de çizim doğru yerde kalır. Ekranda mevcut `InkSurface` saydam zeminle kullanılır; S Pen/fare girdisi, avuç filtresi ve vektörel stroke üretimi yeniden kullanılır; sayfa başına açıklama listesi ve geri alma vardır. `PdfExporter` bütün sayfaları yeni bir `PdfDocument`'a yazar: sayfa rasteri punto boyutuna ölçeklenir, açıklamalar üstüne **vektörel** çizgi olarak eklenir, `finishPage` sonrası `writeTo` ile SAF çıktısına aktarılır. Kütüphane üst çubuğundaki **PDF** düğmesi ekranı açar; `OpenDocument` ile PDF seçilir, `CreateDocument("application/pdf")` ile dışa aktarılır.
+
+Doğrulama: `:pdf` 7 JVM testi (sayfa sığdırma, piksel→punto ve punto→piksel dönüşümü, yoğunluk, gidiş-dönüş, geçersiz kalınlık), `:app` 17 enstrümantasyon testi (yeni: PDF ekranı seçim sunar; 2 sayfalı üretilmiş PDF açılır, sayfa boyutu doğrulanır, sayfa 0'a kalın açıklama eklenir, dışa aktarılan PDF `PdfRenderer` ile yeniden açılır, 2 sayfa ve açıklama pikseli doğrulanır), `:core:database` 12; toplam **70 birim + 29 enstrümantasyon** testi yeşil; `assembleDebug` yeşil.
+
+Sınırlar (dürüstçe): açıklamalar yalnız oturum belleğinde tutulur; uygulama kapanınca kaybolur ve defter/veritabanıyla ilişkilendirilmez. PDF metni çıkarılmıyor, dışa aktarılan PDF **aranabilir değil** (sayfa rasteri + vektörel mürekkep). Tek/seçili sayfa dışa aktarma yok; bütün sayfalar aktarılır. Yakınlaştırma/kaydırma yok; sayfa ekrana sığdırılır, küçük sayfada yazı alanı küçülür. PDF ekranının yerleşimi ekran görüntüsüyle incelenmedi; doğrulama enstrümantasyon testiyle yapıldı. Not: Enstrümantasyon koşuları arasında uygulama kaldırılmazsa cihazda kalan süreç "No compose hierarchies" hatasına yol açabiliyor; temiz kurulumla koşuldu (2026-12-02).
 
 ### S9 — `:backup`
 

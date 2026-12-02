@@ -28,7 +28,9 @@ import com.bulent.smartnote.ui.editor.RECOGNIZED_TEXT_TAG
 import com.bulent.smartnote.ui.editor.RECOGNIZE_TAG
 import com.bulent.smartnote.ui.editor.UNDO_TAG
 import com.bulent.smartnote.ui.library.FIELD_TITLE_TAG
+import com.bulent.smartnote.ui.library.PDF_ACTION_TAG
 import com.bulent.smartnote.ui.library.TAG as LIBRARY_TAG
+import com.bulent.smartnote.ui.pdf.TAG as PDF_TAG
 import com.bulent.smartnote.ui.search.FIELD_TAG as SEARCH_FIELD_TAG
 import com.bulent.smartnote.ui.search.RESULT_TAG as SEARCH_RESULT_TAG
 import com.bulent.smartnote.ui.search.TAG as SEARCH_SCREEN_TAG
@@ -303,6 +305,15 @@ class MainActivityTest {
             composeRule.onAllNodesWithText("Sonuç bulunamadı")
                 .fetchSemanticsNodes().isNotEmpty()
         }
+    }
+
+    @Test
+    fun pdfEkraniPdfSeciminiSunar() {
+        createNotebook("PDF test")
+        composeRule.onNodeWithTag(PDF_ACTION_TAG).performClick()
+
+        composeRule.onNodeWithTag(PDF_TAG).assertIsDisplayed()
+        composeRule.onNodeWithText("PDF seç").assertIsDisplayed()
     }
 
     @Test
