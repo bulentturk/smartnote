@@ -37,6 +37,13 @@
     <string name="recognition_model_missing">El yazısı modeli indirilmedi. Ayarlar › El yazısı tanıma bölümünden indir.</string>
     <string name="recognition_failed">Tanıma başarısız oldu</string>
 
+    <string name="search_title">Arama</string>
+    <string name="action_search">Ara</string>
+    <string name="search_hint">Notlarda ara</string>
+    <string name="search_empty">Sonuç bulunamadı</string>
+    <string name="search_page_label">Sayfa %1$d</string>
+    <string name="search_unknown_notebook">Defter</string>
+
     <string name="settings_recognition_title">El yazısı tanıma</string>
     <string name="settings_recognition_hint">Tanıma cihazda çalışır. Bir dili kullanmak için modelini indir (dil başına yaklaşık 20 MB).</string>
     <string name="settings_wifi_only">Yalnızca Wi-Fi ile indir</string>

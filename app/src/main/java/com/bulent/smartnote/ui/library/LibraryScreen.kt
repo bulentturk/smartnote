@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -50,6 +51,7 @@ import com.bulent.smartnote.document.NotebookSummary
 fun LibraryScreen(
     viewModel: LibraryViewModel,
     onOpenNotebook: (NotebookId) -> Unit,
+    onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenTrash: () -> Unit,
     modifier: Modifier = Modifier,
@@ -71,6 +73,12 @@ fun LibraryScreen(
             SmartnoteTopBar(
                 title = stringResource(R.string.library_title),
                 actions = {
+                    IconButton(onClick = onOpenSearch) {
+                        Icon(
+                            imageVector = Icons.Filled.Search,
+                            contentDescription = stringResource(R.string.search_title),
+                        )
+                    }
                     IconButton(onClick = onOpenTrash) {
                         Icon(
                             imageVector = Icons.Filled.Delete,

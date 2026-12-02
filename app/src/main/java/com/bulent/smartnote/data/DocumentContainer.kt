@@ -9,14 +9,19 @@ import com.bulent.smartnote.document.RecognitionRepository
 import com.bulent.smartnote.document.ReorderPagesUseCase
 import com.bulent.smartnote.document.StrokeRepository
 import com.bulent.smartnote.document.TrashUseCase
+import com.bulent.smartnote.search.SearchEngine
+import com.bulent.smartnote.search.SearchIndexer
 
-/** `:document` modülünün nesnelerini tek yerden üretir. */
+/** `:document` ve `:search` modüllerinin nesnelerini tek yerden üretir. */
 class DocumentContainer(database: SmartnoteDatabase) {
 
     val notebooks = NotebookRepository(database.notebookDao(), database.pageDao())
     val pages = PageRepository(database.pageDao(), database.layerDao())
     val strokes = StrokeRepository(database.strokeDao())
     val recognitions = RecognitionRepository(database.recognitionDao())
+
+    val searchIndexer = SearchIndexer(database.searchDao())
+    val searchEngine = SearchEngine(database.searchDao())
 
     val createNotebook = CreateNotebookUseCase(notebooks, pages)
     val createPage = CreatePageUseCase(pages)

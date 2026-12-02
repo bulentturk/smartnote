@@ -1,6 +1,6 @@
 # Veri Modeli
 
-Durum: tasarım (Faz 0). SQL aşağıda tasarım taslağıdır; derlenmiş/çalıştırılmış değildir.
+Durum: tasarım (Faz 0) — şema v2 olarak uygulandı (S2); FTS4 indeksi ve Türkçe normalizasyon S7'de çalışıyor. Aşağıdaki SQL taslak amaçlıdır; tek doğru kaynak Room şemasıdır.
 
 ## 1. Kavramlar
 

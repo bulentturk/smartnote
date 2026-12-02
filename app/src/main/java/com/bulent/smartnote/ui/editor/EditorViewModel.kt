@@ -2,6 +2,7 @@ package com.bulent.smartnote.ui.editor
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bulent.smartnote.core.model.Bounds
 import com.bulent.smartnote.core.model.LayerId
 import com.bulent.smartnote.core.model.NotebookId
 import com.bulent.smartnote.core.model.PageId
@@ -16,6 +17,8 @@ import com.bulent.smartnote.recognition.InkRecognizer
 import com.bulent.smartnote.recognition.RecognitionOutcome
 import com.bulent.smartnote.recognition.RecognitionQueue
 import com.bulent.smartnote.recognition.RecognitionRequest
+import com.bulent.smartnote.search.SearchIndexer
+import com.bulent.smartnote.search.SearchSource
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,12 +46,15 @@ data class EditorUiState(
     /** Sayfada saklanan en son tanıma sonucu (uygulama yeniden açılınca da görünür). */
     val recognizedText: String? = null,
     val recognitionError: RecognitionError? = null,
+    /** Arama sonucundan gelindiyse sayfada vurgulanacak bölge. */
+    val highlight: Bounds? = null,
 )
 
 /**
- * Sayfa düzenleyici durumu. Defterin ilk sayfasını açar (yoksa oluşturur), ilk katmanı
- * hazırlar, sayfanın vektörel mürekkebini ve son tanıma sonucunu yükler. Tüm veritabanı işleri
- * `Dispatchers.IO` üzerindedir; tanıma tek kuyrukta ([RecognitionQueue]) çalışır.
+ * Sayfa düzenleyici durumu. Arama sonucundan gelindiyse [initialPageId] açılır, yoksa defterin
+ * ilk sayfası (hiç yoksa yeni sayfa) açılır. Tanınan metin kaydedildikten sonra FTS indeksine
+ * yazılır ve eski tanıma belgesi değiştirilir. Tüm veritabanı işleri `Dispatchers.IO` üzerindedir;
+ * tanıma tek kuyrukta ([RecognitionQueue]) çalışır.
  */
 class EditorViewModel(
     private val notebookId: NotebookId,
@@ -58,6 +64,9 @@ class EditorViewModel(
     private val recognitions: RecognitionRepository,
     private val recognizer: InkRecognizer,
     private val language: HandwritingLanguage,
+    private val search: SearchIndexer,
+    private val initialPageId: PageId? = null,
+    private val initialHighlight: Bounds? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(EditorUiState())
@@ -79,7 +88,10 @@ class EditorViewModel(
         viewModelScope.launch {
             val opened = withContext(Dispatchers.IO) {
                 val notebook = notebooks.find(notebookId)
-                val page = pages.listByNotebook(notebookId).firstOrNull()
+                val requested = initialPageId
+                    ?.let { id -> pages.find(id)?.takeIf { it.notebookId == notebookId } }
+                val page = requested
+                    ?: pages.listByNotebook(notebookId).firstOrNull()
                     ?: pages.createPage(notebookId)
                 val layer = pages.defaultLayer(page.id)
                 OpenedPage(
@@ -101,6 +113,7 @@ class EditorViewModel(
                 strokes = opened.strokes,
                 nextZ = opened.nextZ,
                 recognizedText = opened.recognizedText,
+                highlight = initialHighlight,
             )
         }
     }
@@ -113,10 +126,24 @@ class EditorViewModel(
         }
     }
 
+    /**
+     * Son çizimi kaldırır. Mürekkep değiştiği için sayfanın tanıma sonucu geçersiz olur: kayıt ve
+     * arama belgesi silinir, arayüzdeki tanınan metin kaldırılır.
+     */
     fun undo() {
         val id = pageId ?: return
         viewModelScope.launch {
-            withContext(Dispatchers.IO) { inkRepository.undoLast(id) }
+            val removed = withContext(Dispatchers.IO) {
+                val undone = inkRepository.undoLast(id)
+                if (undone) {
+                    recognitions.deleteByPage(id)
+                    search.replaceSource(id, SearchSource.INK, text = "")
+                }
+                undone
+            }
+            if (removed) {
+                _state.update { it.copy(recognizedText = null, recognitionError = null) }
+            }
             publish()
         }
     }
@@ -159,13 +186,22 @@ class EditorViewModel(
         when (val outcome = result.outcome) {
             is RecognitionOutcome.Recognized -> {
                 val saved = withContext(Dispatchers.IO) {
-                    recognitions.save(
+                    val record = recognitions.save(
                         pageId = currentPage,
                         text = outcome.text,
                         languageTag = result.task.request.language.bcp47,
                         confidence = outcome.candidates.firstOrNull()?.score?.toDouble(),
                         recognizerVersion = recognizer.version,
                     )
+                    // Tanınan metin aramaya girer; vurgu bölgesi mürekkebin sınır kutusudur.
+                    val strokes = inkRepository.listByPage(currentPage)
+                    search.replaceSource(
+                        pageId = currentPage,
+                        source = SearchSource.INK,
+                        text = outcome.text,
+                        region = Bounds.of(strokes.flatMap { it.points }),
+                    )
+                    record
                 }
                 _state.update {
                     it.copy(

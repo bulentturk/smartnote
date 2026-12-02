@@ -27,6 +27,12 @@ interface SearchDao {
     @Query("SELECT * FROM `search_doc` WHERE `page_id` = :pageId")
     fun docsByPage(pageId: PageId): List<SearchDocEntity>
 
+    @Query("SELECT * FROM `search_doc` WHERE `fts_rowid` = :ftsRowId LIMIT 1")
+    fun docByFtsRowId(ftsRowId: Long): SearchDocEntity?
+
+    @Query("DELETE FROM `search_doc` WHERE `id` = :id")
+    fun deleteDocById(id: String)
+
     @Query("DELETE FROM `search_doc` WHERE `fts_rowid` = :ftsRowId")
     fun deleteDocByFtsRowId(ftsRowId: Long)
 

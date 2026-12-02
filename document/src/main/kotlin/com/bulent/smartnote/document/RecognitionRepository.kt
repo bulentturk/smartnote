@@ -18,6 +18,9 @@ class RecognitionRepository(private val recognitionDao: RecognitionDao) {
     fun latest(pageId: PageId): RecognitionRecord? =
         recognitionDao.listByPage(pageId).maxByOrNull { it.createdAt }?.toModel()
 
+    /** Mürekkep değiştiğinde sayfanın tanıma sonuçlarını geçersiz kılar. */
+    fun deleteByPage(pageId: PageId) = recognitionDao.deleteByPage(pageId)
+
     fun save(
         pageId: PageId,
         text: String,

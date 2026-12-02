@@ -12,7 +12,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.bulent.smartnote.core.model.Bounds
 import com.bulent.smartnote.core.model.NotebookId
+import com.bulent.smartnote.core.model.PageId
 import com.bulent.smartnote.core.ui.locale.AppLanguage
 import com.bulent.smartnote.core.ui.theme.ThemeMode
 import com.bulent.smartnote.data.AppSettings
@@ -24,6 +26,8 @@ import com.bulent.smartnote.ui.editor.EditorViewModel
 import com.bulent.smartnote.ui.editor.PageEditorScreen
 import com.bulent.smartnote.ui.library.LibraryScreen
 import com.bulent.smartnote.ui.library.LibraryViewModel
+import com.bulent.smartnote.ui.search.SearchScreen
+import com.bulent.smartnote.ui.search.SearchViewModel
 import com.bulent.smartnote.ui.settings.RecognitionModelsViewModel
 import com.bulent.smartnote.ui.settings.SettingsScreen
 import com.bulent.smartnote.ui.trash.TrashScreen
@@ -32,12 +36,28 @@ import com.bulent.smartnote.ui.trash.TrashViewModel
 /** Uygulamanın rota adları. */
 object Routes {
     const val LIBRARY = "library"
+    const val SEARCH = "search"
     const val SETTINGS = "settings"
     const val TRASH = "trash"
     const val NOTEBOOK_ID_ARG = "notebookId"
-    const val EDITOR = "editor/{$NOTEBOOK_ID_ARG}"
+    const val PAGE_ID_ARG = "pageId"
+    const val BBOX_ARG = "bbox"
+    const val EDITOR = "editor/{$NOTEBOOK_ID_ARG}?$PAGE_ID_ARG={$PAGE_ID_ARG}&$BBOX_ARG={$BBOX_ARG}"
 
-    fun editor(notebookId: NotebookId): String = "editor/${notebookId.value}"
+    fun editor(
+        notebookId: NotebookId,
+        pageId: PageId? = null,
+        highlight: Bounds? = null,
+    ): String {
+        val params = buildList {
+            pageId?.let { add("$PAGE_ID_ARG=${it.value}") }
+            highlight?.let {
+                add("$BBOX_ARG=${it.left},${it.top},${it.right},${it.bottom}")
+            }
+        }
+        val base = "editor/${notebookId.value}"
+        return if (params.isEmpty()) base else "$base?${params.joinToString("&")}"
+    }
 }
 
 @Composable
@@ -70,20 +90,61 @@ fun AppNavHost(
             LibraryScreen(
                 viewModel = viewModel,
                 onOpenNotebook = { notebookId -> navController.navigate(Routes.editor(notebookId)) },
+                onOpenSearch = { navController.navigate(Routes.SEARCH) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenTrash = { navController.navigate(Routes.TRASH) },
             )
         }
 
+        composable(Routes.SEARCH) {
+            val viewModel: SearchViewModel = viewModel(
+                factory = viewModelFactory {
+                    initializer {
+                        SearchViewModel(
+                            engine = documents.searchEngine,
+                            pages = documents.pages,
+                            notebooks = documents.notebooks,
+                        )
+                    }
+                },
+            )
+            SearchScreen(
+                viewModel = viewModel,
+                onOpenResult = { notebookId, pageId, highlight ->
+                    navController.navigate(Routes.editor(notebookId, pageId, highlight))
+                },
+                onBack = { navController.popBackStack() },
+            )
+        }
+
         composable(
             route = Routes.EDITOR,
-            arguments = listOf(navArgument(Routes.NOTEBOOK_ID_ARG) { type = NavType.StringType }),
+            arguments = listOf(
+                navArgument(Routes.NOTEBOOK_ID_ARG) { type = NavType.StringType },
+                navArgument(Routes.PAGE_ID_ARG) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument(Routes.BBOX_ARG) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
         ) { entry ->
             val notebookId = NotebookId.of(
                 requireNotNull(entry.arguments?.getString(Routes.NOTEBOOK_ID_ARG)) {
                     "Düzenleyici rotası defter kimliği olmadan açıldı"
                 },
             )
+            val initialPageId = entry.arguments
+                ?.getString(Routes.PAGE_ID_ARG)
+                ?.takeIf { it.isNotBlank() }
+                ?.let(PageId::of)
+            val highlight = entry.arguments
+                ?.getString(Routes.BBOX_ARG)
+                ?.toBounds()
             val viewModel: EditorViewModel = viewModel(
                 factory = viewModelFactory {
                     initializer {
@@ -95,6 +156,9 @@ fun AppNavHost(
                             recognitions = documents.recognitions,
                             recognizer = RecognitionProvider.recognizer(context),
                             language = language.toHandwritingLanguage(),
+                            search = documents.searchIndexer,
+                            initialPageId = initialPageId,
+                            initialHighlight = highlight,
                         )
                     }
                 },
@@ -143,4 +207,10 @@ fun AppNavHost(
 private fun AppLanguage.toHandwritingLanguage(): HandwritingLanguage = when (this) {
     AppLanguage.TURKISH -> HandwritingLanguage.TURKISH
     AppLanguage.ENGLISH -> HandwritingLanguage.ENGLISH
+}
+
+private fun String.toBounds(): Bounds? {
+    val values = split(",").mapNotNull { it.trim().toFloatOrNull() }
+    if (values.size != 4) return null
+    return Bounds(left = values[0], top = values[1], right = values[2], bottom = values[3])
 }

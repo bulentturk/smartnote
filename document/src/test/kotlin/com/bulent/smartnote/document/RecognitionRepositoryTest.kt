@@ -43,6 +43,16 @@ class RecognitionRepositoryTest {
     }
 
     @Test
+    fun sayfaSonuclariSilininceEnSonKayitKalmaz() {
+        repository.save(pageId, "eski", "tr-TR", recognizerVersion = "v1", now = 10L)
+
+        repository.deleteByPage(pageId)
+
+        assertNull(repository.latest(pageId))
+        assertEquals(0, repository.listByPage(pageId).size)
+    }
+
+    @Test
     fun baskaSayfaninKaydiKarismaz() {
         repository.save(pageId, "bu sayfa", "tr-TR", recognizerVersion = "v1", now = 10L)
         repository.save(

@@ -1,6 +1,6 @@
 # Faz 1 — Somut Uygulama Planı
 
-Durum: S1–S6 tamamlandı (kod var), S7 sırada · Tarih: 2026-12-02 · Bağlayıcı belge
+Durum: S1–S7 tamamlandı (kod var), S8 sırada · Tarih: 2026-12-02 · Bağlayıcı belge
 
 Her adım **yeşil derleme + yeşil test** ile biter. Adım sırası atlanmaz; sonraki adım kendi testleri geçmeden başlamaz.
 
@@ -150,9 +150,15 @@ Sınırlar (dürüstçe): otomatik test setinde ağa bağlı test yoktur ve uçt
 
 ### S7 — `:search`
 
-`SearchIndexer.kt`, `SearchQuery.kt`, `TurkishNormalizer.kt` (`I/ı`, `İ/i`, `ş/ğ/ç/ö/ü`), `SearchHighlighter.kt` (sayfa + bölge) + `TurkishNormalizerTest.kt`.
+`SearchIndexer.kt`, `FtsQuery.kt`, `TurkishNormalizer.kt` (`I/ı`, `İ/i`, `ş/ğ/ç/ö/ü`), `SearchEngine.kt`, `SearchHighlighter.kt` (sayfa + bölge), `SearchModels.kt`, `SearchRegionCodec.kt` + `TurkishNormalizerTest.kt`.
 
-Bitti: tanınan metin indeksleniyor, Türkçe kelime bulunuyor, stroke silinince sonuç düşüyor, sonuç doğru sayfayı açıyor.
+Bitti: tanınan metin indeksleniyor, Türkçe kelime bulunuyor, geri alma ile son çizim silinince sonuç düşüyor, sonuç doğru sayfayı açıyor — **tamamlandı** (2026-12-02).
+
+`:search` modülü v2 şemasındaki `search_fts` (FTS4/unicode61) ve `search_doc` tablolarını kullanır; şema değişikliği gerekmedi, `SearchDao`'ya `docByFtsRowId` ve `deleteDocById` sorguları eklendi. `TurkishNormalizer` metni ve sorguyu indeksten önce normalleştirir: `I→ı`, `İ→i`, ardından `Locale.ROOT` küçültmesi; `Ş/Ğ/Ç/Ö/Ü` doğru küçülür, boşluklar tek boşluğa iner. `FtsQuery` her terimi tırnaklı önek (`"fizik"*`) olarak kurar; terimler yalnız harf/rakam olduğu için FTS işleçleri sorguya girmez. `SearchIndexer` gövdeyi normalleştirir, boş metni indekslemez ve aynı sayfanın **kaynak başına** tek belgesini tutar (yeni tanıma eskiyi siler, diğer kaynaklar kalır). `SearchEngine` sonuçları sayfa/kaynak/bölgeye çevirir; `SearchHighlighter` eşleşme çevresinden parça ve vurgu aralıkları üretir. Düzenleyici tanıma sonucunu kaydettikten sonra metni mürekkebin sınır kutusuyla indeksler; geri alma tanıma kaydını ve mürekkep arama belgesini siler. Kütüphanedeki **Arama** ekranı sorguyu çalıştırır, sonuç kartında defter/sayfa ve vurgulu parçayı gösterir; karta dokununca ilgili sayfa `pageId`/`bbox` rota argümanlarıyla açılır ve bölge mürekkebin üzerine çerçeveyle çizilir.
+
+Doğrulama: `:search` 19 JVM testi (I/ı–İ/i ve boşluk normalizasyonu, terim sınırı, FTS önek/tırnak kaçırma, parça/vurgu kaydırma, normalize indeksleme, kaynak bazlı yenileme, sayfa silme, sorgu/sonuç eşlemesi ve limit), `:document` 15 (tanıma deposuna silme testi eklendi), `:recognition` 15, `:core:model` 14 — toplam 63 birim testi; SM-X920'de `:app` 15 enstrümantasyon testi (yeni: tanı → büyük harfle arama → sonuç → doğru sayfa + bölge çerçevesi; geri alma → arama sonucu düşüyor) ve `:core:database` 12 testi yeşil; `assembleDebug` yeşil.
+
+Sınırlar (dürüstçe): yalnız `ink` kaynağı indeksleniyor; klavye/PDF/tag kaynakları için API hazır ama bağlanmadı. Arama yazarken otomatik değil, **Ara** ile çalışır; gövdeleme (stemming) ve yazım hatası toleransı yok, yalnız önek eşlemesi var. Bölge vurgusu mürekkebin tamamının sınır kutusudur, kelime düzeyinde bbox değildir. Silgi/seçim henüz olmadığı için mürekkep değişikliğinde indeks yalnız geri alma yolunda düşürülür. Arama ekranının yerleşimi ekran görüntüsüyle incelenmedi; doğrulama enstrümantasyon testiyle yapıldı.
 
 ### S8 — `:pdf`
 

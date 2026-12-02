@@ -1,6 +1,6 @@
 # ROADMAP — Geliştirme Yolu Haritası
 
-Son güncelleme: 2026-12-02 · Durum: Faz 0 tamam (M0 kapandı), Faz 1'de S1–S6 tamam
+Son güncelleme: 2026-12-02 · Durum: Faz 0 tamam (M0 kapandı), Faz 1'de S1–S7 tamam
 
 İşaretler: `[x]` depo içinde yapıldı · `[ ]` yapılmadı. **Hiçbir özellik gerçek cihazda doğrulanmadan tamamlandı sayılmaz.**
 
@@ -33,7 +33,7 @@ Adım adım plan, dosya sırası ve bitti kriterleri: [docs/PHASE1-PLAN.md](docs
 - [x] S4 `:document` — defter/sayfa depoları ve use case'ler; kütüphane gerçek veriye bağlı (defter oluşturma, sayfa sayısı, çöpe taşıma, geri dönüşüm kutusu ve geri yükleme); 7 birim + 8 UI testi yeşil (2026-12-02). Klasör yönetimi ve kalıcı silme arayüzü sonraki adımlarda
 - [x] S5 `:ink` — kalem/parmak yakalama (Compose), avuç içi reddi, ıslak mürekkep çizimi, vektörel stroke kaydı (`StrokeRepository`), sayfa düzenleyici ve geri al; 14 birim + 2 UI testi yeşil (2026-12-02). Silgi, seçim, araç seçici ve eğim yakalama sonraki adımlarda; S Pen basıncı/av uç içi gerçek kalemle doğrulanmadı
 - [x] S6 `:recognition` — ML Kit `digital-ink-recognition:19.0.0` (`tr-TR`/`en-US`), tek kuyrukta tanıma, model indirme/silme ve Wi-Fi koşulu; düzenleyicide **Tanı** + sonucun saklanması, ayarlarda model yönetimi; 13 birim + 3 uçtan uca UI testi yeşil (2026-12-02). tr-TR modeli SM-X920'de Wi-Fi ile indirildi ve sentetik çizim gerçek ML Kit ile tanındı; dil arayüz diline bağlı
-- [ ] S7 `:search` — FTS indeksi, sonuçta sayfa + bölge vurgusu
+- [x] S7 `:search` — FTS4 indeksi (`search_fts`/`search_doc`), Türkçe `I/ı`–`İ/i` normalizasyonu ve tırnaklı önek sorgusu, tanınan metnin indekslenmesi, arama ekranı ve sonuçta sayfa + bölge çerçevesi; geri alma indeksi düşürüyor; 19 birim + 2 uçtan uca UI testi yeşil (2026-12-02). Yalnız mürekkep kaynağı indeksleniyor; gövdeleme/yazım toleransı yok
 - [ ] S8 `:pdf` — PDF okuma, üzerine el yazısı açıklama, dışa aktarma (tek/çok sayfa, aranabilir PDF)
 - [ ] S9 `:backup` — `.smartnote` paketi, otomatik kayıt ve çökme sonrası kurtarma
 - [ ] S10 `:capture` — widget, paylaşım menüsü, hızlı not

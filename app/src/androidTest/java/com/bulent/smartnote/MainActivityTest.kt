@@ -22,12 +22,16 @@ import com.bulent.smartnote.data.AppSettings
 import com.bulent.smartnote.data.DatabaseProvider
 import com.bulent.smartnote.data.RecognitionProvider
 import com.bulent.smartnote.recognition.FakeRecognizer
+import com.bulent.smartnote.ui.editor.HIGHLIGHT_TAG
 import com.bulent.smartnote.ui.editor.INK_SURFACE_TAG
 import com.bulent.smartnote.ui.editor.RECOGNIZED_TEXT_TAG
 import com.bulent.smartnote.ui.editor.RECOGNIZE_TAG
 import com.bulent.smartnote.ui.editor.UNDO_TAG
 import com.bulent.smartnote.ui.library.FIELD_TITLE_TAG
 import com.bulent.smartnote.ui.library.TAG as LIBRARY_TAG
+import com.bulent.smartnote.ui.search.FIELD_TAG as SEARCH_FIELD_TAG
+import com.bulent.smartnote.ui.search.RESULT_TAG as SEARCH_RESULT_TAG
+import com.bulent.smartnote.ui.search.TAG as SEARCH_SCREEN_TAG
 import com.bulent.smartnote.ui.settings.RECOGNITION_MODELS_TAG
 import com.bulent.smartnote.ui.settings.TAG as SETTINGS_TAG
 import com.bulent.smartnote.ui.trash.TAG as TRASH_TAG
@@ -248,6 +252,57 @@ class MainActivityTest {
         openEditor("Boş tanıma")
 
         composeRule.onNodeWithTag(RECOGNIZE_TAG).assertIsNotEnabled()
+    }
+
+    @Test
+    fun tanimaMetniAranabilirVeSonucSayfayiVurgular() {
+        createNotebook("Arama")
+        openEditor("Arama")
+        drawStroke()
+        waitForText("1 çizgi")
+        composeRule.onNodeWithTag(RECOGNIZE_TAG).performClick()
+        waitForText(FakeRecognizer.DEFAULT_TEXT)
+
+        composeRule.onNodeWithContentDescription("Geri").performClick()
+        waitForText("Arama")
+
+        composeRule.onNodeWithContentDescription("Arama").performClick()
+        composeRule.onNodeWithTag(SEARCH_SCREEN_TAG).assertIsDisplayed()
+        composeRule.onNodeWithTag(SEARCH_FIELD_TAG).performTextInput("MERHABA")
+        composeRule.onNodeWithText("Ara").performClick()
+
+        waitForText(FakeRecognizer.DEFAULT_TEXT)
+        composeRule.onNodeWithTag(SEARCH_RESULT_TAG).assertIsDisplayed()
+        composeRule.onNodeWithTag(SEARCH_RESULT_TAG).performClick()
+
+        waitForText("1 çizgi")
+        composeRule.onNodeWithTag(HIGHLIGHT_TAG).assertIsDisplayed()
+        composeRule.onNodeWithTag(RECOGNIZED_TEXT_TAG).assertIsDisplayed()
+    }
+
+    @Test
+    fun geriAlTanimaSonucunuAramadanKaldirir() {
+        createNotebook("Arama geri")
+        openEditor("Arama geri")
+        drawStroke()
+        waitForText("1 çizgi")
+        composeRule.onNodeWithTag(RECOGNIZE_TAG).performClick()
+        waitForText(FakeRecognizer.DEFAULT_TEXT)
+
+        composeRule.onNodeWithTag(UNDO_TAG).performClick()
+        waitForTextGone(FakeRecognizer.DEFAULT_TEXT)
+        waitForText("0 çizgi")
+
+        composeRule.onNodeWithContentDescription("Geri").performClick()
+        waitForText("Arama geri")
+        composeRule.onNodeWithContentDescription("Arama").performClick()
+        composeRule.onNodeWithTag(SEARCH_FIELD_TAG).performTextInput("MERHABA")
+        composeRule.onNodeWithText("Ara").performClick()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Sonuç bulunamadı")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     @Test

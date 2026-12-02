@@ -37,6 +37,13 @@
     <string name="recognition_model_missing">The handwriting model is not downloaded. Download it from Settings › Handwriting recognition.</string>
     <string name="recognition_failed">Recognition failed</string>
 
+    <string name="search_title">Search</string>
+    <string name="action_search">Search</string>
+    <string name="search_hint">Search notes</string>
+    <string name="search_empty">No results</string>
+    <string name="search_page_label">Page %1$d</string>
+    <string name="search_unknown_notebook">Notebook</string>
+
     <string name="settings_recognition_title">Handwriting recognition</string>
     <string name="settings_recognition_hint">Recognition runs on this device. Download a language model to use it (about 20 MB per language).</string>
     <string name="settings_wifi_only">Download over Wi-Fi only</string>

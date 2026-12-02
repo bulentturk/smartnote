@@ -48,6 +48,7 @@ dependencies {
     implementation(project(":document"))
     implementation(project(":ink"))
     implementation(project(":recognition"))
+    implementation(project(":search"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.core.ktx)

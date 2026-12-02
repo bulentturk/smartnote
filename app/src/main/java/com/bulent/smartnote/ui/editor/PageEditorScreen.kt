@@ -1,5 +1,6 @@
 package com.bulent.smartnote.ui.editor
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +15,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -28,8 +33,9 @@ import com.bulent.smartnote.ink.InkSurface
 /**
  * Sayfa düzenleyici: mürekkep yüzeyi, geri al ve el yazısını metne dönüştürme. Kalemle yazılan
  * çizimler vektörel stroke olarak kaydedilir; tanıma cihazda yapılır ve sonuç sayfayla birlikte
- * saklanır. Araç seçimi (kurşun/fosforlu), silgi, seçim ve yakınlaştırma sonraki adımlardadır;
- * bu yüzden arayüzde karşılığı olmayan düğme yoktur.
+ * saklanır. Arama sonucundan gelindiyse eşleşen bölge mürekkebin üzerine çerçeveyle çizilir.
+ * Araç seçimi (kurşun/fosforlu), silgi, seçim ve yakınlaştırma sonraki adımlardadır; bu yüzden
+ * arayüzde karşılığı olmayan düğme yoktur.
  */
 @Composable
 fun PageEditorScreen(
@@ -96,6 +102,23 @@ fun PageEditorScreen(
                         .fillMaxSize()
                         .testTag(INK_SURFACE_TAG),
                 )
+                state.highlight?.let { region ->
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag(HIGHLIGHT_TAG),
+                    ) {
+                        drawRect(
+                            color = Color(0x66FFC107),
+                            topLeft = Offset(region.left, region.top),
+                            size = Size(
+                                width = region.width.coerceAtLeast(1f),
+                                height = region.height.coerceAtLeast(1f),
+                            ),
+                            style = Stroke(width = 3f),
+                        )
+                    }
+                }
                 if (state.strokes.isEmpty()) {
                     Text(
                         text = stringResource(R.string.editor_hint),
@@ -163,6 +186,7 @@ private fun RecognitionError.messageResource(): Int = when (this) {
 
 const val TAG = "screen-editor"
 const val INK_SURFACE_TAG = "ink-surface"
+const val HIGHLIGHT_TAG = "search-highlight"
 const val UNDO_TAG = "action-undo"
 const val RECOGNIZE_TAG = "action-recognize"
 const val RECOGNIZED_TEXT_TAG = "recognized-text"
