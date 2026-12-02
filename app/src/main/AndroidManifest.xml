@@ -34,6 +34,23 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.import.ShareImportActivity"
+            android:exported="true"
+            android:label="@string/action_import"
+            android:theme="@style/Theme.Smartnote">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".ui.capture.QuickNoteWidgetProvider"
             android:exported="true">

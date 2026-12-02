@@ -34,4 +34,6 @@ data class PageEntity(
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     /** Hızlı not / paylaşılan metin gibi klavye içeriği; v4'te eklendi. */
     @ColumnInfo(name = "typed_text") val typedText: String? = null,
+    /** İçe aktarılan PDF/görsel sayfasının uygulama içi dosya yolu; v5'te eklendi. */
+    @ColumnInfo(name = "background_ref") val backgroundRef: String? = null,
 )

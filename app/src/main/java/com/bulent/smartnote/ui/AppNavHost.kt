@@ -26,6 +26,7 @@ import com.bulent.smartnote.data.RecognitionProvider
 import com.bulent.smartnote.recognition.HandwritingLanguage
 import com.bulent.smartnote.ui.capture.QuickNoteActivity
 import com.bulent.smartnote.ui.editor.EditorViewModel
+import com.bulent.smartnote.ui.import.DocumentImporter
 import com.bulent.smartnote.ui.editor.PageEditorScreen
 import com.bulent.smartnote.ui.library.LibraryScreen
 import com.bulent.smartnote.ui.library.LibraryViewModel
@@ -91,6 +92,11 @@ fun AppNavHost(
                             notebooks = documents.notebooks,
                             createNotebook = documents.createNotebook,
                             trash = documents.trash,
+                            importer = DocumentImporter(
+                                context = context.applicationContext,
+                                notebooks = documents.notebooks,
+                                pages = documents.pages,
+                            ),
                         )
                     }
                 },

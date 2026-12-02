@@ -29,6 +29,9 @@ class PageRepository(
         notebookId: NotebookId,
         template: PageTemplate = PageTemplate.Blank,
         typedText: String? = null,
+        widthPx: Int = template.widthPx,
+        heightPx: Int = template.heightPx,
+        backgroundRef: String? = null,
         now: Long = System.currentTimeMillis(),
     ): Page {
         val page = Page(
@@ -36,11 +39,12 @@ class PageRepository(
             notebookId = notebookId,
             position = pageDao.nextPosition(notebookId),
             templateId = template.id,
-            widthPx = template.widthPx,
-            heightPx = template.heightPx,
+            widthPx = widthPx,
+            heightPx = heightPx,
             createdAt = now,
             updatedAt = now,
             typedText = typedText?.trim()?.takeIf { it.isNotEmpty() },
+            backgroundRef = backgroundRef,
         )
         pageDao.insert(page.toEntity())
         layerDao.insert(

@@ -23,6 +23,9 @@
     <string name="action_save">Kaydet</string>
     <string name="action_cancel">İptal</string>
     <string name="action_move_to_trash">Çöpe taşı</string>
+    <string name="action_import">İçe aktar</string>
+    <string name="import_done">Belge içe aktarıldı</string>
+    <string name="import_failed">Belge içe aktarılamadı</string>
     <string name="action_restore">Geri yükle</string>
     <string name="trash_title">Geri dönüşüm kutusu</string>
     <string name="trash_empty_title">Çöp kutusu boş</string>

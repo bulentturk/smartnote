@@ -1,5 +1,11 @@
 package com.bulent.smartnote.ui.library
 
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,15 +28,22 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -59,7 +72,67 @@ fun LibraryScreen(
     onOpenTrash: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val owner = LocalActivityResultRegistryOwner.current
+        ?: LocalView.current.context.findComponentActivity()
+        ?: LocalContext.current.findComponentActivity()
+    if (owner != null) {
+        CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+            LibraryScreenContent(
+                viewModel = viewModel,
+                onOpenNotebook = onOpenNotebook,
+                onOpenPdf = onOpenPdf,
+                onOpenQuickNote = onOpenQuickNote,
+                onOpenSearch = onOpenSearch,
+                onOpenSettings = onOpenSettings,
+                onOpenTrash = onOpenTrash,
+                modifier = modifier,
+            )
+        }
+    } else {
+        LibraryScreenContent(
+            viewModel = viewModel,
+            onOpenNotebook = onOpenNotebook,
+            onOpenPdf = onOpenPdf,
+            onOpenQuickNote = onOpenQuickNote,
+            onOpenSearch = onOpenSearch,
+            onOpenSettings = onOpenSettings,
+            onOpenTrash = onOpenTrash,
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+private fun LibraryScreenContent(
+    viewModel: LibraryViewModel,
+    onOpenNotebook: (NotebookId) -> Unit,
+    onOpenPdf: () -> Unit,
+    onOpenQuickNote: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenTrash: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val messageText = state.message?.let {
+        stringResource(
+            when (it) {
+                LibraryMessage.IMPORTED -> R.string.import_done
+                LibraryMessage.IMPORT_FAILED -> R.string.import_failed
+            },
+        )
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri -> uri?.let(viewModel::onImport) }
+
+    LaunchedEffect(state.message) {
+        if (messageText != null) {
+            snackbarHostState.showSnackbar(messageText)
+            viewModel.clearMessage()
+        }
+    }
     var showNewNotebookDialog by rememberSaveable { mutableStateOf(false) }
 
     // Çöp kutusundan dönüşte liste kendiliğinden güncellensin.
@@ -72,10 +145,20 @@ fun LibraryScreen(
         modifier = modifier
             .fillMaxSize()
             .testTag(TAG),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             SmartnoteTopBar(
                 title = stringResource(R.string.library_title),
                 actions = {
+                    TextButton(
+                        onClick = {
+                            importLauncher.launch(arrayOf("application/pdf", "image/*"))
+                        },
+                        enabled = !state.importing,
+                        modifier = Modifier.testTag(IMPORT_ACTION_TAG),
+                    ) {
+                        Text(stringResource(R.string.action_import))
+                    }
                     TextButton(
                         onClick = onOpenPdf,
                         modifier = Modifier.testTag(PDF_ACTION_TAG),
@@ -237,3 +320,13 @@ const val TAG = "screen-library"
 const val FIELD_TITLE_TAG = "field-notebook-title"
 const val PDF_ACTION_TAG = "action-pdf"
 const val QUICK_NOTE_ACTION_TAG = "action-quick-note"
+const val IMPORT_ACTION_TAG = "action-import"
+
+private fun Context.findComponentActivity(): ComponentActivity? {
+    var current: Context? = this
+    while (current != null) {
+        if (current is ComponentActivity) return current
+        current = (current as? ContextWrapper)?.baseContext
+    }
+    return null
+}

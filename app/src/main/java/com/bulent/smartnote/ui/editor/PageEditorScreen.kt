@@ -1,6 +1,8 @@
 package com.bulent.smartnote.ui.editor
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,12 +15,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -29,6 +35,8 @@ import com.bulent.smartnote.R
 import com.bulent.smartnote.core.model.BrushPreset
 import com.bulent.smartnote.core.ui.component.SmartnoteTopBar
 import com.bulent.smartnote.ink.InkSurface
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Sayfa düzenleyici: mürekkep yüzeyi, geri al ve el yazısını metne dönüştürme. Kalemle yazılan
@@ -91,6 +99,23 @@ fun PageEditorScreen(
             if (state.loading || pageId == null || layerId == null) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
             } else {
+                val background by produceState<ImageBitmap?>(null, state.backgroundRef) {
+                    value = state.backgroundRef?.let { path ->
+                        withContext(Dispatchers.IO) {
+                            BitmapFactory.decodeFile(path)?.asImageBitmap()
+                        }
+                    }
+                }
+                background?.let { image ->
+                    Image(
+                        bitmap = image,
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag(BACKGROUND_TAG),
+                    )
+                }
                 InkSurface(
                     preset = BrushPreset.ballpoint(),
                     pageId = pageId,
@@ -215,3 +240,4 @@ const val RECOGNIZE_TAG = "action-recognize"
 const val RECOGNIZED_TEXT_TAG = "recognized-text"
 const val RECOGNITION_ERROR_TAG = "recognition-error"
 const val TYPED_TEXT_TAG = "typed-text"
+const val BACKGROUND_TAG = "page-background"

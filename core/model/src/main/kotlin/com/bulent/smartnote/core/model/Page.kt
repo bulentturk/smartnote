@@ -17,6 +17,8 @@ data class Page(
     val version: Int = 0,
     /** Klavye ile yazılan/hızlı notla gelen metin; mürekkep katmanından bağımsızdır. */
     val typedText: String? = null,
+    /** İçe aktarılan PDF/görsel sayfasının uygulama içi dosya yolu. */
+    val backgroundRef: String? = null,
 ) {
     init {
         require(position >= 0) { "Sayfa sırası negatif olamaz: $position" }

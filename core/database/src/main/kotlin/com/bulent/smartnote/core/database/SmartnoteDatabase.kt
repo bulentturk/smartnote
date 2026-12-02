@@ -54,10 +54,15 @@ abstract class SmartnoteDatabase : RoomDatabase() {
     abstract fun pdfAnnotationDao(): PdfAnnotationDao
 
     companion object {
-        const val VERSION: Int = 4
+        const val VERSION: Int = 5
         const val FILE_NAME: String = "smartnote.db"
 
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+        val MIGRATIONS: Array<Migration> = arrayOf(
+            MIGRATION_1_2,
+            MIGRATION_2_3,
+            MIGRATION_3_4,
+            MIGRATION_4_5,
+        )
 
         fun build(context: Context, name: String = FILE_NAME): SmartnoteDatabase =
             Room.databaseBuilder(context, SmartnoteDatabase::class.java, name)

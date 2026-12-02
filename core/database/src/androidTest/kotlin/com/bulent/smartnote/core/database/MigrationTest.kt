@@ -66,6 +66,42 @@ class MigrationTest {
     }
 
     @Test
+    fun v4denV5eGocSayfayiKorurVeZeminSutununuEkler() {
+        val name = "migration-4-5.db"
+        helper.createDatabase(name, 4).use { v4 ->
+            v4.execSQL(
+                "INSERT INTO `notebook` (`id`, `title`, `kind`, `is_encrypted`, `is_favorite`, " +
+                    "`created_at`, `updated_at`) VALUES ('nb-eski', 'Eski defter', 'paged', 0, 0, 1, 1)",
+            )
+            v4.execSQL(
+                "INSERT INTO `page` (`id`, `notebook_id`, `position`, `template_id`, `width_px`, " +
+                    "`height_px`, `version`, `created_at`, `updated_at`, `typed_text`) " +
+                    "VALUES ('p-eski', 'nb-eski', 0, 'blank-a4', 1323, 1870, 1, 1, 1, 'not')",
+            )
+        }
+
+        val migrated = helper.runMigrationsAndValidate(name, 5, true, MIGRATION_4_5)
+
+        migrated.query(
+            "SELECT `typed_text`, `background_ref` FROM `page` WHERE `id` = 'p-eski'",
+        ).use { cursor ->
+            assertTrue("v4 sayfası göç sonrası korunmalı", cursor.moveToFirst())
+            assertEquals("not", cursor.getString(0))
+            assertTrue("background_ref eski sayfada boş olmalı", cursor.isNull(1))
+        }
+
+        migrated.execSQL(
+            "UPDATE `page` SET `background_ref` = '/files/imports/p.png' WHERE `id` = 'p-eski'",
+        )
+        migrated.query(
+            "SELECT `background_ref` FROM `page` WHERE `id` = 'p-eski'",
+        ).use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("/files/imports/p.png", cursor.getString(0))
+        }
+    }
+
+    @Test
     fun v3denV4eGocSayfayiKorurVeYaziliMetinSutununuEkler() {
         val name = "migration-3-4.db"
         helper.createDatabase(name, 3).use { v3 ->

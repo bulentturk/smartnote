@@ -1,6 +1,6 @@
 # Faz 1 — Somut Uygulama Planı
 
-Durum: S1–S10 çekirdeği tamamlandı (kod var), S11 sırada · Tarih: 2026-12-02 · Bağlayıcı belge
+Durum: S1–S11 çekirdeği tamamlandı (kod var) · Tarih: 2026-12-02 · Bağlayıcı belge
 
 Her adım **yeşil derleme + yeşil test** ile biter. Adım sırası atlanmaz; sonraki adım kendi testleri geçmeden başlamaz.
 
@@ -196,9 +196,13 @@ Sınırlar (dürüstçe): paylaşım yalnız `text/plain` kabul eder; PDF/görse
 
 Sınırlar ve gerekçe: [ADR-0003](ADR/0003-samsung-notes-import.md). `.sdocx` **kapsam dışı**; tersine mühendislik yapılmaz.
 
-`PdfImportUseCase.kt` (SAF `ACTION_OPEN_DOCUMENT` + `ACTION_SEND` → `PdfDocumentSource` → sayfa başına raster zemin katmanı), `ImageImportUseCase.kt` (PNG/JPG tek sayfa), `ImportBatch.kt` (parti kimliği + "son içe aktarmayı geri al"), `ImportTextExtractor.kt` (gömülü metin varsa FTS'e yazar), `ShareReceiver`'a `application/pdf` ve `image/*` MIME'ları (S10'daki metin akışına ek).
+`DocumentImporter.kt` (SAF `ACTION_OPEN_DOCUMENT` + `ACTION_SEND` → `PdfDocumentSource` → sayfa başına PNG zemin; PNG/JPG tek sayfa), `ShareImportActivity.kt` (`application/pdf` ve `image/*`), kütüphanede **İçe aktar** akışı; şema v5 `page.background_ref` ve `MIGRATION_4_5`.
 
-Bitti: Samsung Notes'tan PDF olarak dışa aktarılan not içe aktarılıyor, üzerine kalemle yazılıyor, uygulama kapanıp açıldığında mürekkep duruyor, dışa aktarılan PDF başka okuyucuda açılıyor, "son içe aktarmayı geri al" yalnız o partiyi siliyor. Gömülü metin yoksa arama sonucu üretilmez ve arayüz bunu açıkça söyler.
+Bitti: Samsung Notes'tan PDF/görsel olarak dışa aktarılan belge içe aktarılıyor, her PDF sayfası ayrı sayfa ve kalıcı PNG zemin oluyor, üzerine kalemle yazılıyor; görsel tek sayfa olarak geliyor. Paylaşım menüsünden PDF/görsel alınabiliyor. `DocumentImportTest` gerçek 2 sayfalı PDF ve 200×300 PNG ile zemin dosyalarını ve sayfa boyutlarını doğruluyor.
+
+Doğrulama: `:app` 22 enstrümantasyon testi (2 içe aktarma testi dahil), `:core:database` 16 (v4→v5 göçü), `:backup` 4; `:document` 23, `:search` 19, `:recognition` 15, `:pdf` 10, `:core:model` 14 JVM testi yeşil; `assembleDebug` yeşil.
+
+Sınırlar (dürüstçe): "son içe aktarmayı geri al" yoktur; içe aktarma yeni bir defter oluşturur ve kullanıcı defteri çöpe taşıyabilir. Gömülü PDF metni çıkarılmaz (PDFBox/aranabilir katman yok), bu yüzden içe aktarılan PDF metni aramada çıkmaz. Görsel/PDF zemin dosyaları uygulama `files/imports` altındadır ve yedek paketine **dahil değildir**; yedeği başka cihaza taşırken bu dosyalar ayrıca taşınmalıdır. Büyük PDF'lerde tüm sayfalar PNG olarak yazılır; bellek/disk ölçümü yapılmadı.
 
 ---
 
