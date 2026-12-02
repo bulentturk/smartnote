@@ -4,6 +4,8 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.bulent.smartnote.core.model.StrokePoint
+import com.bulent.smartnote.core.model.StrokePointCodec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -60,6 +62,68 @@ class MigrationTest {
                 setOf("search_fts", "search_doc", "recognition_result"),
                 names.toSet(),
             )
+        }
+    }
+
+    @Test
+    fun v2denV3eGocEskiVeriyiKorurVePdfAciklamasiTablosunuEkler() {
+        val name = "migration-2-3.db"
+        helper.createDatabase(name, 2).use { v2 ->
+            v2.execSQL(
+                "INSERT INTO `notebook` (`id`, `title`, `kind`, `is_encrypted`, `is_favorite`, " +
+                    "`created_at`, `updated_at`) VALUES ('nb-eski', 'Eski defter', 'paged', 0, 0, 1, 1)",
+            )
+            v2.execSQL(
+                "INSERT INTO `page` (`id`, `notebook_id`, `position`, `template_id`, `width_px`, " +
+                    "`height_px`, `version`, `created_at`, `updated_at`) " +
+                    "VALUES ('p-eski', 'nb-eski', 0, 'blank-a4', 1323, 1870, 1, 1, 1)",
+            )
+        }
+
+        val migrated = helper.runMigrationsAndValidate(name, 3, true, MIGRATION_2_3)
+
+        migrated.query(
+            "SELECT `title` FROM `notebook` WHERE `id` = 'nb-eski'",
+        ).use { cursor ->
+            assertTrue("v2 defteri göç sonrası korunmalı", cursor.moveToFirst())
+            assertEquals("Eski defter", cursor.getString(0))
+        }
+        migrated.query(
+            "SELECT `position` FROM `page` WHERE `id` = 'p-eski'",
+        ).use { cursor ->
+            assertTrue("v2 sayfası göç sonrası korunmalı", cursor.moveToFirst())
+            assertEquals(0, cursor.getInt(0))
+        }
+
+        migrated.query(
+            "SELECT `name` FROM `sqlite_master` WHERE `type` = 'table' AND `name` = 'pdf_annotation'",
+        ).use { cursor ->
+            assertTrue("pdf_annotation tablosu eklenmeli", cursor.moveToFirst())
+        }
+        migrated.query(
+            "SELECT `name` FROM `sqlite_master` WHERE `type` = 'index' " +
+                "AND `name` = 'index_pdf_annotation_document_key_page_index_z'",
+        ).use { cursor ->
+            assertTrue("pdf_annotation indeksi eklenmeli", cursor.moveToFirst())
+        }
+
+        val points = listOf(StrokePoint(x = 10.5f, y = 20.5f, pressure = 700, t = 5))
+        migrated.execSQL(
+            "INSERT INTO `pdf_annotation` (`document_key`, `page_index`, `z`, `color_argb`, " +
+                "`width_points`, `opacity`, `points`, `updated_at`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            arrayOf("sha-abc", 0, 0, 0xFF000000.toInt(), 3.0, 1.0, StrokePointCodec.encode(points), 7L),
+        )
+
+        migrated.query(
+            "SELECT `document_key`, `page_index`, `z`, `width_points`, `opacity`, `points` " +
+                "FROM `pdf_annotation`",
+        ).use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("sha-abc", cursor.getString(0))
+            assertEquals(0, cursor.getInt(1))
+            assertEquals(3.0f, cursor.getFloat(3), 0.001f)
+            assertEquals(1.0f, cursor.getFloat(4), 0.001f)
+            assertEquals(points, StrokePointCodec.decode(cursor.getBlob(5)))
         }
     }
 }

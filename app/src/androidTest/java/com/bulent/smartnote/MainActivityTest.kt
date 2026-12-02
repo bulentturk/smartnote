@@ -61,6 +61,8 @@ import org.junit.runners.model.Statement
  *
  * Her testten önce ayarlar ve veritabanı temizlenir; testler birbirinin verisini devralmaz.
  */
+private const val MAX_DRAW_ATTEMPTS = 4
+
 @RunWith(AndroidJUnit4::class)
 class MainActivityTest {
 
@@ -130,14 +132,36 @@ class MainActivityTest {
         }
     }
 
-    private fun drawStroke() {
-        composeRule.onNodeWithTag(INK_SURFACE_TAG).performTouchInput {
-            swipe(
-                start = centerLeft + Offset(40f, 0f),
-                end = centerRight - Offset(40f, 0f),
-                durationMillis = 120,
-            )
+    /**
+     * Pencere açılış animasyonu sürerken InputDispatcher düşük opaklıkta dokunuşları
+     * düşürebiliyor. Bu yüzden çizgi sayısı görünene kadar sınırlı kez yeniden denenir; testin
+     * doğrulaması (beklenen sayı) değişmez, yalnızca jestin cihaza ulaşması garanti edilir.
+     */
+    private fun drawStroke(expectedCount: Int) {
+        repeat(MAX_DRAW_ATTEMPTS) {
+            if (hasStrokeCount(expectedCount)) return
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag(INK_SURFACE_TAG).performTouchInput {
+                swipe(
+                    start = centerLeft + Offset(40f, 0f),
+                    end = centerRight - Offset(40f, 0f),
+                    durationMillis = 120,
+                )
+            }
+            if (awaitStrokeCount(expectedCount)) return
         }
+        waitForText("$expectedCount çizgi")
+    }
+
+    private fun hasStrokeCount(count: Int): Boolean =
+        composeRule.onAllNodesWithText("$count çizgi", substring = true)
+            .fetchSemanticsNodes().isNotEmpty()
+
+    private fun awaitStrokeCount(count: Int): Boolean = try {
+        composeRule.waitUntil(timeoutMillis = 2_000) { hasStrokeCount(count) }
+        true
+    } catch (_: ComposeTimeoutException) {
+        false
     }
 
     @Test
@@ -214,7 +238,7 @@ class MainActivityTest {
         createNotebook("Çizim")
         openEditor("Çizim")
 
-        drawStroke()
+        drawStroke(1)
         waitForText("1 çizgi")
 
         composeRule.onNodeWithContentDescription("Geri").performClick()
@@ -229,9 +253,9 @@ class MainActivityTest {
     fun geriAlSonCizimiKaldirir() {
         createNotebook("Geri al")
         openEditor("Geri al")
-        drawStroke()
+        drawStroke(1)
         waitForText("1 çizgi")
-        drawStroke()
+        drawStroke(2)
         waitForText("2 çizgi")
 
         composeRule.onNodeWithTag(UNDO_TAG).performClick()
@@ -243,7 +267,7 @@ class MainActivityTest {
     fun tanimaMetniUretirVeDefterYenidenAcilincaKalir() {
         createNotebook("Tanıma")
         openEditor("Tanıma")
-        drawStroke()
+        drawStroke(1)
         waitForText("1 çizgi")
 
         composeRule.onNodeWithTag(RECOGNIZE_TAG).performClick()
@@ -270,7 +294,7 @@ class MainActivityTest {
     fun tanimaMetniAranabilirVeSonucSayfayiVurgular() {
         createNotebook("Arama")
         openEditor("Arama")
-        drawStroke()
+        drawStroke(1)
         waitForText("1 çizgi")
         composeRule.onNodeWithTag(RECOGNIZE_TAG).performClick()
         waitForText(FakeRecognizer.DEFAULT_TEXT)
@@ -296,7 +320,7 @@ class MainActivityTest {
     fun geriAlTanimaSonucunuAramadanKaldirir() {
         createNotebook("Arama geri")
         openEditor("Arama geri")
-        drawStroke()
+        drawStroke(1)
         waitForText("1 çizgi")
         composeRule.onNodeWithTag(RECOGNIZE_TAG).performClick()
         waitForText(FakeRecognizer.DEFAULT_TEXT)

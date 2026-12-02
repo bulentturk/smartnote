@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Tanıma akışında arayüzün göstereceği hata türleri. */
@@ -77,6 +79,9 @@ class EditorViewModel(
     private var pageId: PageId? = null
     private var layerId: LayerId? = null
 
+    /** Çizim kaydı ile geri almanın sırasını korur; geri alma başka bir çizimi kaldıramaz. */
+    private val writeLock = Mutex()
+
     init {
         viewModelScope.launch {
             queue.results.collect { result -> handleRecognition(result) }
@@ -121,7 +126,9 @@ class EditorViewModel(
     /** Kalem kalkınca üretilen vektörel çizim kalıcı olarak yazılır. */
     fun onStrokeFinished(stroke: Stroke) {
         viewModelScope.launch {
-            withContext(Dispatchers.IO) { inkRepository.save(stroke) }
+            withContext(Dispatchers.IO) {
+                writeLock.withLock { inkRepository.save(stroke) }
+            }
             publish()
         }
     }
@@ -132,17 +139,27 @@ class EditorViewModel(
      */
     fun undo() {
         val id = pageId ?: return
+        val snapshot = _state.value
+        val last = snapshot.strokes.lastOrNull() ?: return
+        val remaining = snapshot.strokes.dropLast(1)
+        // Arayüz beklemeden güncellenir; veritabanı işi bitince publish() gerçek durumu doğrular.
+        _state.update {
+            it.copy(
+                strokes = remaining,
+                nextZ = (remaining.maxOfOrNull { stroke -> stroke.z } ?: -1) + 1,
+                recognizedText = null,
+                recognitionError = null,
+            )
+        }
         viewModelScope.launch {
-            val removed = withContext(Dispatchers.IO) {
-                val undone = inkRepository.undoLast(id)
-                if (undone) {
-                    recognitions.deleteByPage(id)
-                    search.replaceSource(id, SearchSource.INK, text = "")
+            withContext(Dispatchers.IO) {
+                writeLock.withLock {
+                    val undone = inkRepository.undo(last.id)
+                    if (undone) {
+                        recognitions.deleteByPage(id)
+                        search.replaceSource(id, SearchSource.INK, text = "")
+                    }
                 }
-                undone
-            }
-            if (removed) {
-                _state.update { it.copy(recognizedText = null, recognitionError = null) }
             }
             publish()
         }

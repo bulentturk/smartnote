@@ -74,6 +74,17 @@ class StrokeRepositoryTest {
     }
 
     @Test
+    fun geriAlBelirliCizimiKaldirirVeIkinciKezYapmaz() {
+        repository.save(stroke(z = 0))
+        repository.save(stroke(z = 1))
+
+        assertTrue(repository.undo(StrokeId.of("stroke-1")))
+        assertEquals(listOf(0), repository.listByPage(pageId).map { it.z })
+        assertFalse(repository.undo(StrokeId.of("stroke-1")))
+        assertEquals(1, repository.countByPage(pageId))
+    }
+
+    @Test
     fun geriAlinanCizimSilinmezIsaretlenir() {
         repository.save(stroke(z = 0))
 

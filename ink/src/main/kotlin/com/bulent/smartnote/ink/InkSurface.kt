@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -51,12 +52,15 @@ fun InkSurface(
     palmFilter: PalmFilter = remember { PalmFilter() },
 ) {
     var livePoints by remember { mutableStateOf<List<StrokePoint>>(emptyList()) }
+    // nextZ her çizimden sonra değişir; pointerInput anahtarına konursa jest işleyicisi yeniden
+    // başlar ve hemen başlayan sıradaki çizim kaybolabilir. Güncel değer burada okunur.
+    val latestNextZ = rememberUpdatedState(nextZ)
 
     Box(modifier = modifier.background(backgroundColor)) {
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(preset, pageId, layerId, nextZ) {
+                .pointerInput(preset, pageId, layerId) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val tool = down.type.toPointerTool()
@@ -69,7 +73,7 @@ fun InkSurface(
                             pageId = pageId,
                             layerId = layerId,
                             preset = preset,
-                            z = nextZ,
+                            z = latestNextZ.value,
                         )
                         builder.add(down.toSample(tool))
                         livePoints = builder.snapshot()

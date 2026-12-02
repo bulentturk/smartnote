@@ -3,6 +3,7 @@ package com.bulent.smartnote.document
 import com.bulent.smartnote.core.database.dao.StrokeDao
 import com.bulent.smartnote.core.model.PageId
 import com.bulent.smartnote.core.model.Stroke
+import com.bulent.smartnote.core.model.StrokeId
 
 /**
  * Sayfa mürekkebi deposu. Stroke'lar vektörel nokta listesi olarak (`points` BLOB, kodek v1)
@@ -28,6 +29,17 @@ class StrokeRepository(private val strokeDao: StrokeDao) {
     fun undoLast(pageId: PageId, now: Long = System.currentTimeMillis()): Boolean {
         val last = strokeDao.listByPage(pageId).maxByOrNull { it.z } ?: return false
         strokeDao.softDelete(last.id, now)
+        return true
+    }
+
+    /**
+     * Arayüzde görünen belirli bir çizimi geri alır. Zaten silinmişse `false` döner; böylece
+     * gecikmiş bir tıklama başka bir çizimi yanlışlıkla kaldırmaz.
+     */
+    fun undo(strokeId: StrokeId, now: Long = System.currentTimeMillis()): Boolean {
+        val stroke = strokeDao.findById(strokeId) ?: return false
+        if (stroke.deletedAt != null) return false
+        strokeDao.softDelete(strokeId, now)
         return true
     }
 }
