@@ -35,6 +35,13 @@ interface NotebookDao {
     )
     fun moveToTrash(id: NotebookId, timestamp: Long)
 
+    @Query("UPDATE `notebook` SET `deleted_at` = NULL, `updated_at` = :timestamp WHERE `id` = :id")
+    fun restoreFromTrash(id: NotebookId, timestamp: Long)
+
     @Query("DELETE FROM `notebook` WHERE `id` = :id")
     fun deleteById(id: NotebookId)
+
+    /** Yalnızca test temizliği için: tüm defterleri (CASCADE ile sayfaları) siler. */
+    @Query("DELETE FROM `notebook`")
+    fun deleteAll()
 }

@@ -27,6 +27,12 @@ interface PageDao {
     @Query("SELECT COALESCE(MAX(`position`), -1) + 1 FROM `page` WHERE `notebook_id` = :notebookId")
     fun nextPosition(notebookId: NotebookId): Int
 
+    @Query("SELECT COUNT(*) FROM `page` WHERE `notebook_id` = :notebookId")
+    fun countByNotebook(notebookId: NotebookId): Int
+
+    @Query("UPDATE `page` SET `position` = :position, `updated_at` = :timestamp WHERE `id` = :id")
+    fun updatePosition(id: PageId, position: Int, timestamp: Long)
+
     @Query("DELETE FROM `page` WHERE `id` = :id")
     fun deleteById(id: PageId)
 }

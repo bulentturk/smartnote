@@ -40,7 +40,8 @@ ksp {
 dependencies {
     api(project(":core:model"))
 
-    implementation(libs.androidx.room.runtime)
+    // `SmartnoteDatabase` genel API'de RoomDatabase'i miras aldığı için runtime `api` olmalı.
+    api(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 

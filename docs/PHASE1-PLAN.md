@@ -1,6 +1,6 @@
 # Faz 1 — Somut Uygulama Planı
 
-Durum: S1 tamamlandı (kod var), S2 sırada · Tarih: 2026-12-02 · Bağlayıcı belge
+Durum: S1–S4 tamamlandı (kod var), S5 sırada · Tarih: 2026-12-02 · Bağlayıcı belge
 
 Her adım **yeşil derleme + yeşil test** ile biter. Adım sırası atlanmaz; sonraki adım kendi testleri geçmeden başlamaz.
 
@@ -109,7 +109,15 @@ Bitti: dört tema ve TR/EN arasında geçiş; `assembleDebug` yeşil — **tamam
 
 `NotebookRepository.kt`, `PageRepository.kt`, `CreateNotebookUseCase.kt`, `CreatePageUseCase.kt`, `ReorderPagesUseCase.kt`, `TrashUseCase.kt` + testler (fake DAO ile).
 
-Bitti: kütüphane ekranı gerçek veritabanından defter listeliyor; defter/sayfa oluşturma ve geri dönüşüm kutusu çalışıyor.
+Bitti: kütüphane ekranı gerçek veritabanından defter listeliyor; defter/sayfa oluşturma ve geri dönüşüm kutusu çalışıyor — **tamamlandı** (2026-12-02).
+
+Yeni `:document` modülü `:core:model` + `:core:database` üzerine kuruldu: `NotebookRepository` (görünen/çöp listeleri, sayfa sayısıyla birlikte `NotebookSummary`, yeniden adlandırma, çöp, geri yükleme, kalıcı silme), `PageRepository` (sayfa listesi, yeni sayfa + varsayılan katman, `nextPosition` ile sona ekleme, sıralama), `CreateNotebookUseCase` (defter + `Blank` şablonlu ilk sayfa + katman; boş başlık reddedilir), `CreatePageUseCase`, `ReorderPagesUseCase` (sıralama defterin **tüm** sayfalarını içermek zorunda), `TrashUseCase`. Depolar bloklayıcıdır; `:app` içinde tüm çağrılar `Dispatchers.IO` üzerinde yapılır (ARCHITECTURE §5). `:core:database` tarafına `restoreFromTrash`, `countByNotebook`, `updatePosition` sorguları eklendi; `SmartnoteDatabase` genel API'de `RoomDatabase`'i miras aldığı için `room-runtime` bağımlılığı `api`'ye çevrildi. Ayrıca yalnızca test temizliğinde kullanılan `deleteAll()` eklendi.
+
+`:app` tarafında `DatabaseProvider` (tek Room örneği) ve `DocumentContainer`, `LibraryViewModel`/`TrashViewModel`; kütüphane artık gerçek veriye bağlı: ızgara liste, çoğul kaynakla sayfa sayısı, `+` ile defter oluşturma diyaloğu (boş başlıkta "Oluştur" pasif), karttan "Çöpe taşı", üst çubuktan yeni `trash` rotasına gidiş ve "Geri yükle". Kütüphane `ON_RESUME`'da yenilenir; çöpten dönüşte liste kendiliğinden güncellenir (bu, ilk test koşusunda yakalanan gerçek bir hataydı ve düzeltildi).
+
+Doğrulama (SM-X920, Android 16): `:document` 7 JVM testi (bellekte tutan fake DAO'larla: defter+ilk sayfa+katman, boş başlık reddi, çöp/geri yükleme, sayfa ekleme, sıralama, eksik liste reddi, kalıcı silme) 0 hata; `:app` 8 enstrümantasyon testi 0 hata (açılış, gezinme, tema, dil, varsayılan Türkçe, defter oluşturma ve listede görünme, boş başlıkta oluşturmanın pasif olması, çöpe taşıma → geri dönüşüm kutusu → geri yükleme); `:core:model` 14, `:core:database` 12 test yine yeşil; `assembleDebug` yeşil.
+
+Sınırlar: defter açma (sayfa düzenleyici) S5'e ait olduğu için kartlar tıklanabilir değildir; kalıcı silme use case'i hazır ama arayüzde sunulmadı (yanlışlıkla veri kaybını önlemek için onay akışıyla birlikte sonraki adımda ele alınacak). Liste güncellemesi Flow yerine sorgu sonrası yenileme + `ON_RESUME` ile yapılır; `:core:datastore`/Flow tabanlı gözlem S5'te değerlendirilecek. Arayüz yerleşimi (ızgara ölçüleri, diyalog görünümü) ekran görüntüsüyle incelenmedi.
 
 ### S5 — `:ink`
 

@@ -2,17 +2,26 @@ package com.bulent.smartnote
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.bulent.smartnote.data.AppSettings
+import com.bulent.smartnote.data.DatabaseProvider
+import com.bulent.smartnote.ui.library.FIELD_TITLE_TAG
 import com.bulent.smartnote.ui.library.TAG as LIBRARY_TAG
 import com.bulent.smartnote.ui.settings.TAG as SETTINGS_TAG
+import com.bulent.smartnote.ui.trash.TAG as TRASH_TAG
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -24,23 +33,28 @@ import org.junit.runner.RunWith
 import org.junit.runners.model.Statement
 
 /**
- * Açılış, gezinme, tema ve dil davranışını gerçek etkinlik üzerinde doğrular.
+ * Açılış, kütüphane veri akışı (oluşturma, çöpe taşıma, geri yükleme), gezinme, tema ve dil
+ * davranışını gerçek etkinlik + gerçek veritabanı üzerinde doğrular.
  *
- * Her testten önce kayıtlı ayarlar silinir; böylece testler birbirinin dil/tema seçimini
- * devralmaz.
+ * Her testten önce ayarlar ve veritabanı temizlenir; testler birbirinin verisini devralmaz.
  */
 @RunWith(AndroidJUnit4::class)
 class MainActivityTest {
 
-    private val clearSettings = object : TestRule {
+    private val resetState = object : TestRule {
         override fun apply(base: Statement, description: Description): Statement =
             object : Statement() {
                 override fun evaluate() {
-                    ApplicationProvider.getApplicationContext<Context>()
-                        .getSharedPreferences(AppSettings.PREFS_NAME, Context.MODE_PRIVATE)
+                    val context = ApplicationProvider.getApplicationContext<Context>()
+                    context.getSharedPreferences(AppSettings.PREFS_NAME, Context.MODE_PRIVATE)
                         .edit()
                         .clear()
                         .commit()
+                    runBlocking {
+                        withContext(Dispatchers.IO) {
+                            DatabaseProvider.get(context).notebookDao().deleteAll()
+                        }
+                    }
                     base.evaluate()
                 }
             }
@@ -49,15 +63,34 @@ class MainActivityTest {
     private val composeRule = createAndroidComposeRule<MainActivity>()
 
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(clearSettings).around(composeRule)
+    val rules: RuleChain = RuleChain.outerRule(resetState).around(composeRule)
 
     private fun settingsPrefs() = ApplicationProvider.getApplicationContext<Context>()
         .getSharedPreferences(AppSettings.PREFS_NAME, Context.MODE_PRIVATE)
 
+    private fun waitForText(text: String) {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun waitForTextGone(text: String) {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    private fun createNotebook(title: String) {
+        composeRule.onNodeWithContentDescription("Yeni defter").performClick()
+        composeRule.onNodeWithTag(FIELD_TITLE_TAG).performTextInput(title)
+        composeRule.onNodeWithText("Oluştur").performClick()
+        waitForText(title)
+    }
+
     @Test
     fun acilistaKutuphaneEkraniGosterilir() {
         composeRule.onNodeWithTag(LIBRARY_TAG).assertIsDisplayed()
-        composeRule.onNodeWithText("Henüz defter yok.").assertIsDisplayed()
+        composeRule.onNodeWithText("Henüz defter yok", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -98,12 +131,47 @@ class MainActivityTest {
         )
 
         composeRule.onNodeWithContentDescription("Back").performClick()
-        composeRule.onNodeWithText("No notebooks yet.").assertIsDisplayed()
+        composeRule.onNodeWithText("No notebooks yet", substring = true).assertIsDisplayed()
     }
 
     @Test
     fun varsayilanAyarYoksaKutuphaneTurkceAcilir() {
         assertNull(settingsPrefs().getString(AppSettings.KEY_LANGUAGE, null))
         composeRule.onNodeWithText("Kütüphane boş").assertIsDisplayed()
+    }
+
+    @Test
+    fun defterOlusturuluncaKutuphanedeGorunur() {
+        createNotebook("Fizik Notları")
+
+        composeRule.onNodeWithText("Fizik Notları").assertIsDisplayed()
+        composeRule.onNodeWithText("1 sayfa").assertIsDisplayed()
+        composeRule.onNodeWithText("Henüz defter yok", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun bosBasliklaDefterOlusturulamaz() {
+        composeRule.onNodeWithContentDescription("Yeni defter").performClick()
+
+        composeRule.onNodeWithText("Oluştur").assertIsNotEnabled()
+    }
+
+    @Test
+    fun coptakiDefterGeriYuklenebilir() {
+        createNotebook("Kimya")
+
+        composeRule.onNodeWithText("Çöpe taşı").performClick()
+        waitForTextGone("Kimya")
+
+        composeRule.onNodeWithContentDescription("Geri dönüşüm kutusu").performClick()
+        composeRule.onNodeWithTag(TRASH_TAG).assertIsDisplayed()
+        composeRule.onNodeWithText("Kimya").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Geri yükle").performClick()
+        waitForText("Çöp kutusu boş")
+
+        composeRule.onNodeWithContentDescription("Geri").performClick()
+        waitForText("Kimya")
+        composeRule.onNodeWithTag(LIBRARY_TAG).assertIsDisplayed()
     }
 }

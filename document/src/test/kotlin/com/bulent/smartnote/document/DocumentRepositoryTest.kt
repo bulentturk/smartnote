@@ -1,0 +1,219 @@
+package com.bulent.smartnote.document
+
+import com.bulent.smartnote.core.database.dao.LayerDao
+import com.bulent.smartnote.core.database.dao.NotebookDao
+import com.bulent.smartnote.core.database.dao.PageDao
+import com.bulent.smartnote.core.database.entity.LayerEntity
+import com.bulent.smartnote.core.database.entity.NotebookEntity
+import com.bulent.smartnote.core.database.entity.PageEntity
+import com.bulent.smartnote.core.model.LayerId
+import com.bulent.smartnote.core.model.NotebookId
+import com.bulent.smartnote.core.model.PageId
+import com.bulent.smartnote.core.model.PageTemplate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Depo ve use case testleri: gerçek Room yerine bellekte tutan fake DAO'lar kullanılır,
+ * böylece kurallar (çöp, sıralama, varsayılan sayfa/katman) hızlı JVM testleriyle doğrulanır.
+ */
+class DocumentRepositoryTest {
+
+    private val notebookDao = FakeNotebookDao()
+    private val pageDao = FakePageDao()
+    private val layerDao = FakeLayerDao()
+
+    private val notebooks = NotebookRepository(notebookDao, pageDao)
+    private val pages = PageRepository(pageDao, layerDao)
+
+    private fun createNotebook(title: String = "Fizik", now: Long = 100L) =
+        CreateNotebookUseCase(notebooks, pages)(title = title, now = now)
+
+    @Test
+    fun defterOlusturuluncaIlkSayfaVeKatmanEklenir() {
+        val summary = createNotebook(title = "  Fizik Notları  ")
+
+        assertEquals("Fizik Notları", summary.notebook.title)
+        assertEquals(1, summary.pageCount)
+
+        val storedPages = pages.listByNotebook(summary.notebook.id)
+        assertEquals(1, storedPages.size)
+        assertEquals(0, storedPages.single().position)
+        assertEquals(PageTemplate.Blank.id, storedPages.single().templateId)
+        assertEquals(1, layerDao.rows.size)
+    }
+
+    @Test
+    fun bosBaslikReddedilir() {
+        var failed = false
+        try {
+            createNotebook(title = "   ")
+        } catch (expected: IllegalArgumentException) {
+            failed = true
+        }
+        assertTrue("Boş başlık reddedilmeliydi", failed)
+        assertTrue(notebookDao.rows.isEmpty())
+    }
+
+    @Test
+    fun copDefteriKutuphaneListesindenCikarVeGeriYuklenebilir() {
+        val summary = createNotebook()
+        val id = summary.notebook.id
+        val trash = TrashUseCase(notebooks)
+
+        trash.moveToTrash(id, now = 200L)
+
+        assertTrue(notebooks.listVisible().isEmpty())
+        assertEquals(1, trash.listTrash().size)
+        assertEquals(200L, notebooks.find(id)!!.deletedAt)
+
+        trash.restore(id, now = 300L)
+
+        assertEquals(1, notebooks.listVisible().size)
+        assertTrue(trash.listTrash().isEmpty())
+        assertNull(notebooks.find(id)!!.deletedAt)
+        assertEquals(1, pageDao.rows.size)
+    }
+
+    @Test
+    fun sayfaEkleninceSonPozisyonaGelir() {
+        val summary = createNotebook()
+        val createPage = CreatePageUseCase(pages)
+
+        val second = createPage(summary.notebook.id)
+
+        assertEquals(1, second.position)
+        assertEquals(listOf(0, 1), pages.listByNotebook(summary.notebook.id).map { it.position })
+        assertEquals(2, pages.countByNotebook(summary.notebook.id))
+    }
+
+    @Test
+    fun sayfaSirasiDegistirilebilir() {
+        val summary = createNotebook()
+        val createPage = CreatePageUseCase(pages)
+        val first = pages.listByNotebook(summary.notebook.id).single()
+        val second = createPage(summary.notebook.id)
+        val reorder = ReorderPagesUseCase(pages)
+
+        reorder(summary.notebook.id, listOf(second.id, first.id))
+
+        assertEquals(
+            listOf(second.id, first.id),
+            pages.listByNotebook(summary.notebook.id).map { it.id },
+        )
+    }
+
+    @Test
+    fun eksikSayfaListesiyleSiralamaReddedilir() {
+        val summary = createNotebook()
+        val first = pages.listByNotebook(summary.notebook.id).single()
+        CreatePageUseCase(pages)(summary.notebook.id)
+        val reorder = ReorderPagesUseCase(pages)
+
+        var failed = false
+        try {
+            reorder(summary.notebook.id, listOf(first.id))
+        } catch (expected: IllegalArgumentException) {
+            failed = true
+        }
+
+        assertTrue("Eksik liste reddedilmeliydi", failed)
+    }
+
+    @Test
+    fun kaliciSilmeDefteriKaldirir() {
+        val summary = createNotebook()
+
+        TrashUseCase(notebooks).deletePermanently(summary.notebook.id)
+
+        assertNull(notebooks.find(summary.notebook.id))
+        assertTrue(notebooks.listVisible().isEmpty())
+    }
+}
+
+private class FakeNotebookDao : NotebookDao {
+    val rows = linkedMapOf<NotebookId, NotebookEntity>()
+
+    override fun insert(notebook: NotebookEntity) {
+        rows[notebook.id] = notebook
+    }
+
+    override fun update(notebook: NotebookEntity) {
+        rows[notebook.id] = notebook
+    }
+
+    override fun listVisible(): List<NotebookEntity> = rows.values
+        .filter { it.deletedAt == null && it.archivedAt == null }
+        .sortedByDescending { it.updatedAt }
+
+    override fun listTrash(): List<NotebookEntity> = rows.values
+        .filter { it.deletedAt != null }
+        .sortedByDescending { it.deletedAt }
+
+    override fun findById(id: NotebookId): NotebookEntity? = rows[id]
+
+    override fun moveToTrash(id: NotebookId, timestamp: Long) {
+        rows[id]?.let { rows[id] = it.copy(deletedAt = timestamp, updatedAt = timestamp) }
+    }
+
+    override fun restoreFromTrash(id: NotebookId, timestamp: Long) {
+        rows[id]?.let { rows[id] = it.copy(deletedAt = null, updatedAt = timestamp) }
+    }
+
+    override fun deleteById(id: NotebookId) {
+        rows.remove(id)
+    }
+
+    override fun deleteAll() {
+        rows.clear()
+    }
+}
+
+private class FakePageDao : PageDao {
+    val rows = linkedMapOf<PageId, PageEntity>()
+
+    override fun insert(page: PageEntity) {
+        rows[page.id] = page
+    }
+
+    override fun update(page: PageEntity) {
+        rows[page.id] = page
+    }
+
+    override fun listByNotebook(notebookId: NotebookId): List<PageEntity> = rows.values
+        .filter { it.notebookId == notebookId }
+        .sortedBy { it.position }
+
+    override fun findById(id: PageId): PageEntity? = rows[id]
+
+    override fun nextPosition(notebookId: NotebookId): Int =
+        rows.values.filter { it.notebookId == notebookId }.maxOfOrNull { it.position }?.plus(1) ?: 0
+
+    override fun countByNotebook(notebookId: NotebookId): Int =
+        rows.values.count { it.notebookId == notebookId }
+
+    override fun updatePosition(id: PageId, position: Int, timestamp: Long) {
+        rows[id]?.let { rows[id] = it.copy(position = position, updatedAt = timestamp) }
+    }
+
+    override fun deleteById(id: PageId) {
+        rows.remove(id)
+    }
+}
+
+private class FakeLayerDao : LayerDao {
+    val rows = linkedMapOf<LayerId, LayerEntity>()
+
+    override fun insert(layer: LayerEntity) {
+        rows[layer.id] = layer
+    }
+
+    override fun listByPage(pageId: PageId): List<LayerEntity> =
+        rows.values.filter { it.pageId == pageId }.sortedBy { it.z }
+
+    override fun deleteById(id: LayerId) {
+        rows.remove(id)
+    }
+}

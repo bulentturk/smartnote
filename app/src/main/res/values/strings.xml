@@ -3,7 +3,7 @@
     <string name="app_name">SMARTNOTE</string>
     <string name="library_title">Kütüphane</string>
     <string name="library_empty_title">Kütüphane boş</string>
-    <string name="library_empty">Henüz defter yok.</string>
+    <string name="library_empty">Henüz defter yok. Sağ alttaki + ile ilk defterini oluştur.</string>
     <string name="action_settings">Ayarlar</string>
     <string name="action_back">Geri</string>
     <string name="settings_title">Ayarlar</string>
@@ -15,4 +15,20 @@
     <string name="theme_paper">Kâğıt</string>
     <string name="language_turkish">Türkçe</string>
     <string name="language_english">İngilizce</string>
+
+    <string name="action_new_notebook">Yeni defter</string>
+    <string name="dialog_new_notebook_title">Yeni defter</string>
+    <string name="field_notebook_title">Defter adı</string>
+    <string name="action_create">Oluştur</string>
+    <string name="action_cancel">İptal</string>
+    <string name="action_move_to_trash">Çöpe taşı</string>
+    <string name="action_restore">Geri yükle</string>
+    <string name="trash_title">Geri dönüşüm kutusu</string>
+    <string name="trash_empty_title">Çöp kutusu boş</string>
+    <string name="trash_empty">Çöpe taşınan defterler burada görünür ve geri yüklenebilir.</string>
+
+    <plurals name="notebook_page_count">
+        <item quantity="one">%1$d sayfa</item>
+        <item quantity="other">%1$d sayfa</item>
+    </plurals>
 </resources>
