@@ -1,5 +1,13 @@
 package com.bulent.smartnote.ui.settings
 
+import android.content.Context
+import android.content.ContextWrapper
+import android.net.Uri
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,18 +20,28 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -34,6 +52,9 @@ import com.bulent.smartnote.core.ui.component.SmartnoteTopBar
 import com.bulent.smartnote.core.ui.locale.AppLanguage
 import com.bulent.smartnote.core.ui.theme.ThemeMode
 import com.bulent.smartnote.recognition.HandwritingLanguage
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Ayarlar: tema modu, arayüz dili ve el yazısı tanıma modelleri. Tema/dil seçimleri anında
@@ -47,10 +68,74 @@ fun SettingsScreen(
     language: AppLanguage,
     onLanguageChange: (AppLanguage) -> Unit,
     recognitionModels: RecognitionModelsViewModel,
+    backup: BackupViewModel,
+    onRestoreComplete: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // SAF başlatıcıları için ActivityResultRegistryOwner bazı test/önizleme ortamlarında
+    // NavHost içinde sağlanmıyor; PdfScreen'deki gibi etkinlikten bulup yayıyoruz.
+    val owner = LocalActivityResultRegistryOwner.current
+        ?: LocalView.current.context.findComponentActivity()
+        ?: LocalContext.current.findComponentActivity()
+    if (owner != null) {
+        CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+            SettingsScreenContent(
+                themeMode = themeMode,
+                onThemeModeChange = onThemeModeChange,
+                language = language,
+                onLanguageChange = onLanguageChange,
+                recognitionModels = recognitionModels,
+                backup = backup,
+                onRestoreComplete = onRestoreComplete,
+                onBack = onBack,
+                modifier = modifier,
+            )
+        }
+    } else {
+        SettingsScreenContent(
+            themeMode = themeMode,
+            onThemeModeChange = onThemeModeChange,
+            language = language,
+            onLanguageChange = onLanguageChange,
+            recognitionModels = recognitionModels,
+            backup = backup,
+            onRestoreComplete = onRestoreComplete,
+            onBack = onBack,
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+private fun SettingsScreenContent(
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    language: AppLanguage,
+    onLanguageChange: (AppLanguage) -> Unit,
+    recognitionModels: RecognitionModelsViewModel,
+    backup: BackupViewModel,
+    onRestoreComplete: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val models by recognitionModels.state.collectAsStateWithLifecycle()
+    val backupState by backup.state.collectAsStateWithLifecycle()
+    var pendingRestoreUri by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val createBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip"),
+    ) { uri -> uri?.let(backup::createBackup) }
+    val openBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri -> uri?.let { pendingRestoreUri = it.toString() } }
+
+    LaunchedEffect(backupState.restoredAt) {
+        if (backupState.restoredAt != null) {
+            backup.consumeRestored()
+            onRestoreComplete()
+        }
+    }
 
     Scaffold(
         modifier = modifier
@@ -138,7 +223,100 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.error,
                 )
             }
+
+            Spacer(modifier = Modifier.height(24.dp))
+            SectionTitle(stringResource(R.string.settings_backup_title))
+            Text(
+                text = stringResource(R.string.settings_backup_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp)
+                    .testTag(BACKUP_SECTION_TAG),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Button(
+                    onClick = {
+                        val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.ROOT).format(Date())
+                        createBackupLauncher.launch("smartnote-$stamp.smartnote")
+                    },
+                    enabled = !backupState.busy,
+                    modifier = Modifier.testTag(BACKUP_CREATE_TAG),
+                ) {
+                    Text(stringResource(R.string.settings_backup_create))
+                }
+                OutlinedButton(
+                    onClick = {
+                        openBackupLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+                    },
+                    enabled = !backupState.busy,
+                    modifier = Modifier.testTag(BACKUP_RESTORE_TAG),
+                ) {
+                    Text(stringResource(R.string.settings_backup_restore))
+                }
+                if (backupState.busy) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                    )
+                }
+            }
+            backupState.message?.let { message ->
+                Text(
+                    text = stringResource(
+                        when (message) {
+                            BackupMessage.CREATED -> R.string.settings_backup_created
+                            BackupMessage.RESTORED -> R.string.settings_backup_restored
+                            BackupMessage.FAILED -> R.string.settings_backup_failed
+                        },
+                    ),
+                    modifier = Modifier
+                        .padding(vertical = 4.dp)
+                        .testTag(BACKUP_MESSAGE_TAG),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (message == BackupMessage.FAILED) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                )
+            }
+            backupState.detail?.let { detail ->
+                Text(
+                    text = detail,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
         }
+    }
+
+    pendingRestoreUri?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { pendingRestoreUri = null },
+            title = { Text(stringResource(R.string.settings_backup_restore_confirm_title)) },
+            text = { Text(stringResource(R.string.settings_backup_restore_confirm_text)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingRestoreUri = null
+                        backup.restore(Uri.parse(uri))
+                    },
+                ) {
+                    Text(stringResource(R.string.settings_backup_restore_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRestoreUri = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
     }
 }
 
@@ -245,7 +423,20 @@ private fun ModelMessage.messageResource(): Int = when (this) {
     ModelMessage.DOWNLOAD_FAILED -> R.string.model_download_failed
 }
 
+private fun Context.findComponentActivity(): ComponentActivity? {
+    var current: Context? = this
+    while (current != null) {
+        if (current is ComponentActivity) return current
+        current = (current as? ContextWrapper)?.baseContext
+    }
+    return null
+}
+
 const val TAG = "screen-settings"
 const val RECOGNITION_MODELS_TAG = "settings-recognition-models"
 const val RECOGNITION_MODEL_MESSAGE_TAG = "settings-recognition-message"
 const val MODEL_ROW_TAG_PREFIX = "model-row-"
+const val BACKUP_SECTION_TAG = "settings-backup"
+const val BACKUP_CREATE_TAG = "settings-backup-create"
+const val BACKUP_RESTORE_TAG = "settings-backup-restore"
+const val BACKUP_MESSAGE_TAG = "settings-backup-message"

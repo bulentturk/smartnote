@@ -61,6 +61,16 @@
     <string name="settings_recognition_title">Handwriting recognition</string>
     <string name="settings_recognition_hint">Recognition runs on this device. Download a language model to use it (about 20 MB per language).</string>
     <string name="settings_wifi_only">Download over Wi-Fi only</string>
+    <string name="settings_backup_title">Backup</string>
+    <string name="settings_backup_hint">Notebooks, ink, recognition results and PDF annotations are stored in one .smartnote file. You can copy the file to any folder.</string>
+    <string name="settings_backup_create">Create backup</string>
+    <string name="settings_backup_restore">Restore from backup</string>
+    <string name="settings_backup_created">Backup created</string>
+    <string name="settings_backup_restored">Backup restored</string>
+    <string name="settings_backup_failed">Backup operation failed</string>
+    <string name="settings_backup_restore_confirm_title">Restore this backup?</string>
+    <string name="settings_backup_restore_confirm_text">This replaces the current notebooks, ink, recognition results and PDF annotations with the backup. This cannot be undone.</string>
+    <string name="settings_backup_restore_confirm">Restore</string>
     <string name="model_turkish">Turkish handwriting</string>
     <string name="model_english">English handwriting</string>
     <string name="model_status_downloaded">Downloaded</string>

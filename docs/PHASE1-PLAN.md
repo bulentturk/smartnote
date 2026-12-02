@@ -1,6 +1,6 @@
 # Faz 1 — Somut Uygulama Planı
 
-Durum: S1–S8 çekirdeği tamamlandı (kod var), S9 sırada · Tarih: 2026-12-02 · Bağlayıcı belge
+Durum: S1–S9 çekirdeği tamamlandı (kod var), S10 sırada · Tarih: 2026-12-02 · Bağlayıcı belge
 
 Her adım **yeşil derleme + yeşil test** ile biter. Adım sırası atlanmaz; sonraki adım kendi testleri geçmeden başlamaz.
 
@@ -174,7 +174,13 @@ Sınırlar (dürüstçe): açıklamalar defterle değil **PDF içerik parmak izi
 
 ### S9 — `:backup`
 
-`SmartnotePackage.kt` (manifest + DB + dosyalar, sürüm numaralı), `BackupWorker.kt`, `RestoreUseCase.kt` + test (yedekle → sil → geri yükle → içerik aynı).
+`SmartnoteBackup.kt`, `BackupManifest.kt` + gerçek cihaz testi. Paket bir ZIP'tir: `manifest.json` + `database/smartnote.sqlite`. Veritabanı açık Room bağlantısından `VACUUM INTO` ile tutarlı anlık görüntü olarak alınır (SQLite 3.27 öncesi Android 8/9'da WAL boşaltılıp ana dosya kopyalanır). Manifest; paket/şema sürümü, oluşturma zamanı, SHA-256, bayt boyutu ve defter/sayfa/çizim/PDF açıklaması sayımlarını taşır. Geri yükleme paketi geçici bir SQLite bağlantısıyla açar, şema sürümünü, bütünlüğü, özeti ve sayımları doğrular; sonra canlı veritabanına **tek işlemde** kopyalar. Doğrulama veya kopyalama düşerse mevcut veri korunur. Ayarlar > Yedekleme bölümü SAF ile `.smartnote` yazar ve geri yükler; geri yükleme öncesi onay ister ve başarıda kütüphaneye döner.
+
+Bitti: yedek oluşturuluyor, veri silindikten sonra geri yükleniyor, defter/mürekkep/tanıma/FTS/PDF açıklaması aynı kalıyor — **çekirdek tamamlandı** (2026-12-02).
+
+Doğrulama: `:backup` 4 cihaz testi (uçtan uca yedekle → sil → geri yükle; fazla verinin kaldırılması; bozuk paketin reddi ve mevcut verinin korunması; manifestsiz paketin reddi), `:app` 19 test (ayarlarda yedek düğmeleri) yeşil; `assembleDebug` yeşil.
+
+Sınırlar (dürüstçe): yalnızca manuel yedekleme vardır; zamanlanmış/otomatik paket yedeği ve bulut aktarımı yoktur. Paket v1 dosya eki taşımaz (şu an yönetilen harici dosya yok; PDF'ler SAF'ta kalır, açıklamaları veritabanındadır). Geri yükleme yalnız aynı şema sürümünü kabul eder; daha eski bir yedeği yükseltmek için gelecekte göç hattı gerekir. `VACUUM INTO` desteklemeyen Android 8/9'da yedek anında başka yazma olmaması gerekir. Ayarlar ekranının yerleşimi ekran görüntüsüyle incelenmedi; düğmeler enstrümantasyon testiyle doğrulandı.
 
 ### S10 — `:capture`
 

@@ -38,6 +38,8 @@ import com.bulent.smartnote.ui.pdf.TAG as PDF_TAG
 import com.bulent.smartnote.ui.search.FIELD_TAG as SEARCH_FIELD_TAG
 import com.bulent.smartnote.ui.search.RESULT_TAG as SEARCH_RESULT_TAG
 import com.bulent.smartnote.ui.search.TAG as SEARCH_SCREEN_TAG
+import com.bulent.smartnote.ui.settings.BACKUP_CREATE_TAG
+import com.bulent.smartnote.ui.settings.BACKUP_RESTORE_TAG
 import com.bulent.smartnote.ui.settings.RECOGNITION_MODELS_TAG
 import com.bulent.smartnote.ui.settings.TAG as SETTINGS_TAG
 import com.bulent.smartnote.ui.trash.TAG as TRASH_TAG
@@ -359,6 +361,8 @@ class MainActivityTest {
         composeRule.onNodeWithText("Türkçe el yazısı").assertIsDisplayed()
         composeRule.onNodeWithText("İngilizce el yazısı").assertIsDisplayed()
         composeRule.onNodeWithText("Yalnızca Wi-Fi ile indir").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag(BACKUP_CREATE_TAG).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag(BACKUP_RESTORE_TAG).assertIsDisplayed()
     }
 
     @Test

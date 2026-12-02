@@ -50,6 +50,7 @@ dependencies {
     implementation(project(":recognition"))
     implementation(project(":search"))
     implementation(project(":pdf"))
+    implementation(project(":backup"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.core.ktx)

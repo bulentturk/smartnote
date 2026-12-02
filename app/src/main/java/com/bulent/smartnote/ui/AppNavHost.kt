@@ -12,6 +12,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.bulent.smartnote.backup.SmartnoteBackup
 import com.bulent.smartnote.core.model.Bounds
 import com.bulent.smartnote.core.model.NotebookId
 import com.bulent.smartnote.core.model.PageId
@@ -30,10 +31,12 @@ import com.bulent.smartnote.ui.pdf.PdfScreen
 import com.bulent.smartnote.ui.pdf.PdfViewModel
 import com.bulent.smartnote.ui.search.SearchScreen
 import com.bulent.smartnote.ui.search.SearchViewModel
+import com.bulent.smartnote.ui.settings.BackupViewModel
 import com.bulent.smartnote.ui.settings.RecognitionModelsViewModel
 import com.bulent.smartnote.ui.settings.SettingsScreen
 import com.bulent.smartnote.ui.trash.TrashScreen
 import com.bulent.smartnote.ui.trash.TrashViewModel
+import java.io.File
 
 /** Uygulamanın rota adları. */
 object Routes {
@@ -203,6 +206,22 @@ fun AppNavHost(
         }
 
         composable(Routes.SETTINGS) {
+            val backup = remember(context) {
+                SmartnoteBackup(
+                    database = DatabaseProvider.get(context),
+                    tempDirectory = File(context.cacheDir, "smartnote-backup"),
+                )
+            }
+            val backupViewModel: BackupViewModel = viewModel(
+                factory = viewModelFactory {
+                    initializer {
+                        BackupViewModel(
+                            backup = backup,
+                            contentResolver = context.contentResolver,
+                        )
+                    }
+                },
+            )
             val modelsViewModel: RecognitionModelsViewModel = viewModel(
                 factory = viewModelFactory {
                     initializer {
@@ -219,6 +238,10 @@ fun AppNavHost(
                 language = language,
                 onLanguageChange = onLanguageChange,
                 recognitionModels = modelsViewModel,
+                backup = backupViewModel,
+                onRestoreComplete = {
+                    navController.popBackStack(Routes.LIBRARY, inclusive = false)
+                },
                 onBack = { navController.popBackStack() },
             )
         }

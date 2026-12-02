@@ -159,7 +159,7 @@ CREATE INDEX index_pdf_annotation_document_key_page_index_z
 
 - PDF kaynağı: SAF üzerinden geçici okunur, uygulama dizinine kopyalanmaz. Açıklamalar `pdf_annotation` tablosunda, PDF içerik SHA-256'sı anahtarıyla saklanır.
 - Görseller ve ses kayıtları: dosya yolu veritabanında, içerik dosyada.
-- Yedek: `.smartnote` paketi (manifest + veritabanı + dosyalar), sürüm numaralı.
+- Yedek: `.smartnote` paketi (ZIP) = `manifest.json` + `database/smartnote.sqlite`; manifest paket/şema sürümü, SHA-256, boyut ve sayımları taşır. Veritabanı `VACUUM INTO` ile tutarlı alınır; geri yükleme doğrulamadan sonra tek işlemde kopyalar. Paket v1'de dosya eki yoktur.
 
 ## 7. Göç ve sürümleme
 
