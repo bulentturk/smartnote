@@ -221,6 +221,7 @@ fun AppNavHost(
                 SmartnoteBackup(
                     database = DatabaseProvider.get(context),
                     tempDirectory = File(context.cacheDir, "smartnote-backup"),
+                    filesRoot = context.filesDir,
                 )
             }
             val backupViewModel: BackupViewModel = viewModel(

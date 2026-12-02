@@ -55,7 +55,11 @@ class SmartnoteBackupTest {
         context.deleteDatabase(databaseName)
         db = SmartnoteDatabase.build(context, databaseName)
         tempDir = File(context.cacheDir, "backup-test-${UUID.randomUUID()}")
-        backup = SmartnoteBackup(database = db, tempDirectory = tempDir)
+        backup = SmartnoteBackup(
+            database = db,
+            tempDirectory = tempDir,
+            filesRoot = File(tempDir, "files"),
+        )
         seed()
     }
 
@@ -108,6 +112,31 @@ class SmartnoteBackupTest {
         assertEquals("fizik", fts.single().body)
         assertEquals(1, db.searchDao().docsByPage(PAGE_ID).size)
         assertEquals(1, db.pdfAnnotationDao().listByDocument("pdf-sha").size)
+    }
+
+    @Test
+    fun zeminDosyasiYedekleGeriYukleKorunur() {
+        val background = File(tempDir, "page.png").apply {
+            parentFile?.mkdirs()
+            writeBytes(byteArrayOf(1, 2, 3, 4, 5))
+        }
+        db.pageDao().insert(
+            db.pageDao().findById(PAGE_ID)!!.copy(backgroundRef = background.absolutePath),
+        )
+
+        val packageBytes = ByteArrayOutputStream().also { backup.writeTo(it) }.toByteArray()
+        val manifest = readManifest(packageBytes)
+        assertEquals(1, manifest.files.size)
+
+        db.clearAllTables()
+        background.delete()
+
+        backup.restoreFrom(ByteArrayInputStream(packageBytes))
+        val restoredRef = db.pageDao().findById(PAGE_ID)?.backgroundRef
+        assertNotNull(restoredRef)
+        val restoredFile = File(requireNotNull(restoredRef))
+        assertTrue("Zemin dosyası geri yüklenmeli", restoredFile.isFile)
+        assertEquals(listOf<Byte>(1, 2, 3, 4, 5), restoredFile.readBytes().toList())
     }
 
     @Test

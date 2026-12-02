@@ -30,6 +30,8 @@ import java.util.zip.ZipOutputStream
 class SmartnoteBackup(
     private val database: SmartnoteDatabase,
     private val tempDirectory: File,
+    /** İçe aktarılan zeminlerin geri yükleneceği uygulama dosya kökü; null ise dosyalı yedek reddedilir. */
+    private val filesRoot: File? = null,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
 
@@ -40,6 +42,7 @@ class SmartnoteBackup(
             val snapshot = File(workDir, "smartnote.sqlite")
             createSnapshot(snapshot)
             val metadata = readSnapshotMetadata(snapshot)
+            val files = collectBackgroundFiles()
             val manifest = BackupManifest(
                 schemaVersion = metadata.schemaVersion,
                 createdAt = clock(),
@@ -49,6 +52,7 @@ class SmartnoteBackup(
                 pageCount = metadata.pageCount,
                 strokeCount = metadata.strokeCount,
                 pdfAnnotationCount = metadata.pdfAnnotationCount,
+                files = files,
             )
 
             val zip = ZipOutputStream(BufferedOutputStream(output))
@@ -59,6 +63,12 @@ class SmartnoteBackup(
             zip.putNextEntry(ZipEntry(manifest.databaseEntry))
             snapshot.inputStream().use { input -> input.copyTo(zip) }
             zip.closeEntry()
+
+            files.forEach { info ->
+                zip.putNextEntry(ZipEntry(info.entryName))
+                File(info.originalPath).inputStream().use { input -> input.copyTo(zip) }
+                zip.closeEntry()
+            }
             zip.finish()
             zip.flush()
             return manifest
@@ -75,7 +85,9 @@ class SmartnoteBackup(
             val manifest = extracted.manifest
             validateManifest(manifest)
             validateSnapshotFile(extracted.databaseFile, manifest)
-            replaceDatabase(extracted.databaseFile, manifest)
+            validateFiles(manifest, extracted.files)
+            val refUpdates = restoreFiles(manifest, extracted.files)
+            replaceDatabase(extracted.databaseFile, manifest, refUpdates)
             return manifest
         } catch (error: BackupException) {
             throw error
@@ -98,6 +110,63 @@ class SmartnoteBackup(
             db.query("PRAGMA wal_checkpoint(FULL)").close()
             val source = File(db.path ?: throw BackupException("Veritabanı yolu okunamadı", error))
             source.copyTo(snapshot, overwrite = true)
+        }
+    }
+
+    private fun collectBackgroundFiles(): List<BackupFile> {
+        val paths = mutableListOf<String>()
+        database.openHelper.readableDatabase.query(
+            "SELECT DISTINCT `background_ref` FROM `page` WHERE `background_ref` IS NOT NULL",
+        ).use { cursor ->
+            while (cursor.moveToNext()) paths += cursor.getString(0)
+        }
+        return paths.map { path ->
+            val file = File(path)
+            if (!file.isFile) {
+                throw BackupException("Sayfa zemini bulunamadı; yedek eksik kalmasın diye durduruldu: $path")
+            }
+            BackupFile(
+                originalPath = path,
+                entryName = "files/${UUID.randomUUID()}-${file.name}",
+                sha256 = sha256(file),
+                bytes = file.length(),
+            )
+        }
+    }
+
+    private fun validateFiles(manifest: BackupManifest, extracted: Map<String, File>) {
+        val expected = manifest.files.map { it.entryName }.toSet()
+        if (extracted.keys != expected) {
+            throw BackupException("Yedek dosya listesi ile paket içeriği uyuşmuyor")
+        }
+        if (manifest.files.isNotEmpty() && filesRoot == null) {
+            throw BackupException("Bu yedeği geri yüklemek için uygulama dosya klasörü gerekli")
+        }
+        manifest.files.forEach { info ->
+            val file = extracted[info.entryName]
+                ?: throw BackupException("Yedek dosyası eksik: ${info.entryName}")
+            if (file.length() != info.bytes || !sha256(file).equals(info.sha256, ignoreCase = true)) {
+                throw BackupException("Yedek dosyası bozulmuş: ${info.entryName}")
+            }
+        }
+    }
+
+    private fun restoreFiles(
+        manifest: BackupManifest,
+        extracted: Map<String, File>,
+    ): Map<String, String> {
+        if (manifest.files.isEmpty()) return emptyMap()
+        val root = requireNotNull(filesRoot)
+        val imports = File(root, "imports")
+        if (!imports.exists() && !imports.mkdirs()) {
+            throw BackupException("İçe aktarma klasörü oluşturulamadı: $imports")
+        }
+        return manifest.files.associate { info ->
+            val source = extracted[info.entryName]
+                ?: throw BackupException("Yedek dosyası eksik: ${info.entryName}")
+            val target = File(imports, info.entryName.substringAfterLast('/'))
+            source.copyTo(target, overwrite = true)
+            info.originalPath to target.absolutePath
         }
     }
 
@@ -186,7 +255,11 @@ class SmartnoteBackup(
         }
     }
 
-    private fun replaceDatabase(snapshot: File, manifest: BackupManifest) {
+    private fun replaceDatabase(
+        snapshot: File,
+        manifest: BackupManifest,
+        backgroundRefUpdates: Map<String, String>,
+    ) {
         val db = database.openHelper.writableDatabase
         val attached = "backup_${UUID.randomUUID().toString().replace("-", "")}"
         db.execSQL("ATTACH DATABASE ${snapshot.absolutePath.sqlLiteral()} AS $attached")
@@ -202,6 +275,12 @@ class SmartnoteBackup(
                     "INSERT INTO `search_fts`(`rowid`, `body`) " +
                         "SELECT `rowid`, `body` FROM `$attached`.`search_fts`",
                 )
+                backgroundRefUpdates.forEach { (oldPath, newPath) ->
+                    db.execSQL(
+                        "UPDATE `page` SET `background_ref` = ? WHERE `background_ref` = ?",
+                        arrayOf(newPath, oldPath),
+                    )
+                }
 
                 val counts = SnapshotMetadata(
                     schemaVersion = SmartnoteDatabase.VERSION,
@@ -233,6 +312,7 @@ class SmartnoteBackup(
     private fun extract(input: InputStream, workDir: File): ExtractedPackage {
         var manifestText: String? = null
         var databaseFile: File? = null
+        val files = linkedMapOf<String, File>()
         ZipInputStream(BufferedInputStream(input)).use { zip ->
             var entry: ZipEntry? = zip.nextEntry
             while (entry != null) {
@@ -248,7 +328,20 @@ class SmartnoteBackup(
                         copyLimited(zip, databaseFile, MAX_DATABASE_BYTES, "veritabanı")
                     }
 
-                    else -> throw BackupException("Pakette beklenmeyen girdi: ${entry.name}")
+                    else -> if (entry.name.startsWith("files/")) {
+                        val baseName = entry.name.removePrefix("files/")
+                        if (baseName.isBlank() || baseName.contains('/') || baseName.contains('\\')) {
+                            throw BackupException("Geçersiz yedek dosya adı: ${entry.name}")
+                        }
+                        if (files.containsKey(entry.name)) {
+                            throw BackupException("Pakette tekrarlanan dosya: ${entry.name}")
+                        }
+                        val target = File(workDir, "file-${UUID.randomUUID()}")
+                        copyLimited(zip, target, MAX_FILE_BYTES, "dosya")
+                        files[entry.name] = target
+                    } else {
+                        throw BackupException("Pakette beklenmeyen girdi: ${entry.name}")
+                    }
                 }
                 zip.closeEntry()
                 entry = zip.nextEntry
@@ -258,7 +351,7 @@ class SmartnoteBackup(
             manifestText ?: throw BackupException("Pakette manifest.json yok"),
         )
         val database = databaseFile ?: throw BackupException("Pakette veritabanı yok")
-        return ExtractedPackage(manifest = manifest, databaseFile = database)
+        return ExtractedPackage(manifest = manifest, databaseFile = database, files = files)
     }
 
     private fun openReadOnly(file: File): SQLiteDatabase =
@@ -338,6 +431,7 @@ private data class SnapshotMetadata(
 private data class ExtractedPackage(
     val manifest: BackupManifest,
     val databaseFile: File,
+    val files: Map<String, File>,
 )
 
 private fun SupportSQLiteDatabase.count(table: String): Int =
@@ -358,6 +452,7 @@ private fun String.sqlLiteral(): String = "'" + replace("'", "''") + "'"
 
 private const val MAX_MANIFEST_BYTES = 1L * 1024 * 1024
 private const val MAX_DATABASE_BYTES = 512L * 1024 * 1024
+private const val MAX_FILE_BYTES = 128L * 1024 * 1024
 
 private val DELETE_ORDER = listOf(
     "stroke",

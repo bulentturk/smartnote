@@ -8,6 +8,13 @@ import org.json.JSONObject
  * paket biçimi değişmeden şema yükselebilir, ancak geri yükleme yalnızca uygulamanın
  * anlayabildiği şema sürümünü kabul eder.
  */
+data class BackupFile(
+    val originalPath: String,
+    val entryName: String,
+    val sha256: String,
+    val bytes: Long,
+)
+
 data class BackupManifest(
     val format: String = FORMAT,
     val packageVersion: Int = PACKAGE_VERSION,
@@ -20,6 +27,8 @@ data class BackupManifest(
     val pageCount: Int,
     val strokeCount: Int,
     val pdfAnnotationCount: Int,
+    /** İçe aktarılan sayfa zeminleri; paket v1'de `files/` altında taşınır. */
+    val files: List<BackupFile> = emptyList(),
 ) {
 
     fun toJson(): String = JSONObject().apply {
@@ -34,8 +43,21 @@ data class BackupManifest(
         put(KEY_PAGE_COUNT, pageCount)
         put(KEY_STROKE_COUNT, strokeCount)
         put(KEY_PDF_ANNOTATION_COUNT, pdfAnnotationCount)
-        // Gelecekteki dosya ekleri için ayrılmış alan; v1 paketleri dosya taşımaz.
-        put(KEY_FILES, org.json.JSONArray())
+        put(
+            KEY_FILES,
+            org.json.JSONArray().apply {
+                files.forEach { file ->
+                    put(
+                        JSONObject().apply {
+                            put(KEY_FILE_ORIGINAL_PATH, file.originalPath)
+                            put(KEY_FILE_ENTRY, file.entryName)
+                            put(KEY_FILE_SHA256, file.sha256)
+                            put(KEY_FILE_BYTES, file.bytes)
+                        },
+                    )
+                }
+            },
+        )
     }.toString(2)
 
     companion object {
@@ -56,6 +78,10 @@ data class BackupManifest(
         private const val KEY_STROKE_COUNT = "strokeCount"
         private const val KEY_PDF_ANNOTATION_COUNT = "pdfAnnotationCount"
         private const val KEY_FILES = "files"
+        private const val KEY_FILE_ORIGINAL_PATH = "originalPath"
+        private const val KEY_FILE_ENTRY = "entryName"
+        private const val KEY_FILE_SHA256 = "sha256"
+        private const val KEY_FILE_BYTES = "bytes"
 
         fun fromJson(text: String): BackupManifest {
             val json = try {
@@ -77,6 +103,20 @@ data class BackupManifest(
             if (databaseEntry != DATABASE_ENTRY) {
                 throw BackupException("Yedek veritabanı girdisi beklenmiyor: $databaseEntry")
             }
+            val files = buildList {
+                val array = json.optJSONArray(KEY_FILES) ?: return@buildList
+                for (index in 0 until array.length()) {
+                    val item = array.optJSONObject(index) ?: continue
+                    add(
+                        BackupFile(
+                            originalPath = item.optString(KEY_FILE_ORIGINAL_PATH),
+                            entryName = item.optString(KEY_FILE_ENTRY),
+                            sha256 = item.optString(KEY_FILE_SHA256),
+                            bytes = item.optLong(KEY_FILE_BYTES, -1L),
+                        ),
+                    )
+                }
+            }
             return BackupManifest(
                 format = format,
                 packageVersion = packageVersion,
@@ -89,6 +129,7 @@ data class BackupManifest(
                 pageCount = json.optInt(KEY_PAGE_COUNT, -1),
                 strokeCount = json.optInt(KEY_STROKE_COUNT, -1),
                 pdfAnnotationCount = json.optInt(KEY_PDF_ANNOTATION_COUNT, -1),
+                files = files,
             )
         }
     }

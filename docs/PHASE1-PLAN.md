@@ -174,13 +174,13 @@ Sınırlar (dürüstçe): açıklamalar defterle değil **PDF içerik parmak izi
 
 ### S9 — `:backup`
 
-`SmartnoteBackup.kt`, `BackupManifest.kt` + gerçek cihaz testi. Paket bir ZIP'tir: `manifest.json` + `database/smartnote.sqlite`. Veritabanı açık Room bağlantısından `VACUUM INTO` ile tutarlı anlık görüntü olarak alınır (SQLite 3.27 öncesi Android 8/9'da WAL boşaltılıp ana dosya kopyalanır). Manifest; paket/şema sürümü, oluşturma zamanı, SHA-256, bayt boyutu ve defter/sayfa/çizim/PDF açıklaması sayımlarını taşır. Geri yükleme paketi geçici bir SQLite bağlantısıyla açar, şema sürümünü, bütünlüğü, özeti ve sayımları doğrular; sonra canlı veritabanına **tek işlemde** kopyalar. Doğrulama veya kopyalama düşerse mevcut veri korunur. Ayarlar > Yedekleme bölümü SAF ile `.smartnote` yazar ve geri yükler; geri yükleme öncesi onay ister ve başarıda kütüphaneye döner.
+`SmartnoteBackup.kt`, `BackupManifest.kt` + gerçek cihaz testi. Paket bir ZIP'tir: `manifest.json` + `database/smartnote.sqlite` + varsa `files/` altındaki sayfa zeminleri. Veritabanı açık Room bağlantısından `VACUUM INTO` ile tutarlı anlık görüntü olarak alınır (SQLite 3.27 öncesi Android 8/9'da WAL boşaltılıp ana dosya kopyalanır). Manifest; paket/şema sürümü, oluşturma zamanı, SHA-256, bayt boyutu, defter/sayfa/çizim/PDF açıklaması sayımları ve içe aktarılan zemin dosyalarının listesini taşır. Geri yükleme paketi geçici bir SQLite bağlantısıyla açar, şema sürümünü, bütünlüğü, özeti ve sayımları doğrular; sonra canlı veritabanına **tek işlemde** kopyalar. Doğrulama veya kopyalama düşerse mevcut veri korunur. Ayarlar > Yedekleme bölümü SAF ile `.smartnote` yazar ve geri yükler; geri yükleme öncesi onay ister ve başarıda kütüphaneye döner.
 
 Bitti: yedek oluşturuluyor, veri silindikten sonra geri yükleniyor, defter/mürekkep/tanıma/FTS/PDF açıklaması aynı kalıyor — **çekirdek tamamlandı** (2026-12-02).
 
-Doğrulama: `:backup` 4 cihaz testi (uçtan uca yedekle → sil → geri yükle; fazla verinin kaldırılması; bozuk paketin reddi ve mevcut verinin korunması; manifestsiz paketin reddi), `:app` 19 test (ayarlarda yedek düğmeleri) yeşil; `assembleDebug` yeşil.
+Doğrulama: `:backup` 5 cihaz testi (uçtan uca yedekle → sil → geri yükle; fazla verinin kaldırılması; zemin dosyasının geri yüklenmesi; bozuk paketin reddi ve mevcut verinin korunması; manifestsiz paketin reddi), `:app` 22 test (ayarlarda yedek düğmeleri) yeşil; `assembleDebug` yeşil.
 
-Sınırlar (dürüstçe): yalnızca manuel yedekleme vardır; zamanlanmış/otomatik paket yedeği ve bulut aktarımı yoktur. Paket v1 dosya eki taşımaz (şu an yönetilen harici dosya yok; PDF'ler SAF'ta kalır, açıklamaları veritabanındadır). Geri yükleme yalnız aynı şema sürümünü kabul eder; daha eski bir yedeği yükseltmek için gelecekte göç hattı gerekir. `VACUUM INTO` desteklemeyen Android 8/9'da yedek anında başka yazma olmaması gerekir. Ayarlar ekranının yerleşimi ekran görüntüsüyle incelenmedi; düğmeler enstrümantasyon testiyle doğrulandı.
+Sınırlar (dürüstçe): yalnızca manuel yedekleme vardır; zamanlanmış/otomatik paket yedeği ve bulut aktarımı yoktur. İçe aktarılan PDF/görsel zeminleri pakete girer; doğrudan SAF'ta açılan PDF'lerin kendisi pakete girmez, açıklamaları veritabanındadır. Geri yükleme yalnız aynı şema sürümünü kabul eder; daha eski bir yedeği yükseltmek için gelecekte göç hattı gerekir. `VACUUM INTO` desteklemeyen Android 8/9'da yedek anında başka yazma olmaması gerekir. Ayarlar ekranının yerleşimi ekran görüntüsüyle incelenmedi; düğmeler enstrümantasyon testiyle doğrulandı.
 
 ### S10 — `:capture`
 
@@ -200,9 +200,9 @@ Sınırlar ve gerekçe: [ADR-0003](ADR/0003-samsung-notes-import.md). `.sdocx` *
 
 Bitti: Samsung Notes'tan PDF/görsel olarak dışa aktarılan belge içe aktarılıyor, her PDF sayfası ayrı sayfa ve kalıcı PNG zemin oluyor, üzerine kalemle yazılıyor; görsel tek sayfa olarak geliyor. Paylaşım menüsünden PDF/görsel alınabiliyor. `DocumentImportTest` gerçek 2 sayfalı PDF ve 200×300 PNG ile zemin dosyalarını ve sayfa boyutlarını doğruluyor.
 
-Doğrulama: `:app` 22 enstrümantasyon testi (2 içe aktarma testi dahil), `:core:database` 16 (v4→v5 göçü), `:backup` 4; `:document` 23, `:search` 19, `:recognition` 15, `:pdf` 10, `:core:model` 14 JVM testi yeşil; `assembleDebug` yeşil.
+Doğrulama: `:app` 22 enstrümantasyon testi (2 içe aktarma testi dahil), `:core:database` 16 (v4→v5 göçü), `:backup` 5; `:document` 23, `:search` 19, `:recognition` 15, `:pdf` 10, `:core:model` 14 JVM testi yeşil; `assembleDebug` yeşil.
 
-Sınırlar (dürüstçe): "son içe aktarmayı geri al" yoktur; içe aktarma yeni bir defter oluşturur ve kullanıcı defteri çöpe taşıyabilir. Gömülü PDF metni çıkarılmaz (PDFBox/aranabilir katman yok), bu yüzden içe aktarılan PDF metni aramada çıkmaz. Görsel/PDF zemin dosyaları uygulama `files/imports` altındadır ve yedek paketine **dahil değildir**; yedeği başka cihaza taşırken bu dosyalar ayrıca taşınmalıdır. Büyük PDF'lerde tüm sayfalar PNG olarak yazılır; bellek/disk ölçümü yapılmadı.
+Sınırlar (dürüstçe): "son içe aktarmayı geri al" yoktur; içe aktarma yeni bir defter oluşturur ve kullanıcı defteri çöpe taşıyabilir. Gömülü PDF metni çıkarılmaz (PDFBox/aranabilir katman yok), bu yüzden içe aktarılan PDF metni aramada çıkmaz. Görsel/PDF zemin dosyaları uygulama `files/imports` altındadır ve `.smartnote` yedeğine dahildir; geri yüklemede dosya yolları yeni cihazın `files/imports` klasörüne eşlenir. Büyük PDF'lerde tüm sayfalar PNG olarak yazılır; bellek/disk ölçümü yapılmadı.
 
 ---
 
