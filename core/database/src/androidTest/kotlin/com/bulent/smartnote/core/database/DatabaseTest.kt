@@ -18,6 +18,7 @@ import com.bulent.smartnote.core.model.StrokePoint
 import com.bulent.smartnote.core.model.Tool
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -196,6 +197,33 @@ class DatabaseTest {
         assertEquals(1, hits.size)
         assertEquals(rowId, hits.single().rowId)
         assertEquals(1, db.searchDao().docsByPage(pageId).size)
+    }
+
+    @Test
+    fun ikiAramaKaydiAyriSatirOlurVeBirbiriniEzmez() {
+        val firstRow = db.searchDao().insertFts(SearchFtsEntity(body = "mühendislik notu"))
+        val secondRow = db.searchDao().insertFts(SearchFtsEntity(body = "hidrolik şema"))
+        db.searchDao().insertDoc(
+            SearchDocEntity(id = "doc-1", pageId = pageId, source = "ink", ftsRowId = firstRow),
+        )
+        db.searchDao().insertDoc(
+            SearchDocEntity(id = "doc-2", pageId = pageId, source = "ink", ftsRowId = secondRow),
+        )
+
+        assertNotEquals("Her FTS satırı kendi rowid'sini almalı", firstRow, secondRow)
+        assertEquals(1, db.searchDao().matchFts("mühendislik").size)
+        assertEquals(1, db.searchDao().matchFts("hidrolik").size)
+        assertEquals(2, db.searchDao().docsByPage(pageId).size)
+    }
+
+    @Test
+    fun ayniKelimeyiIcerenIkiKayitBirlikteBulunur() {
+        val first = db.searchDao().insertFts(SearchFtsEntity(body = "mühendislik hidrolik"))
+        val second = db.searchDao().insertFts(SearchFtsEntity(body = "mühendislik elektrik"))
+
+        val hits = db.searchDao().matchFts("mühendislik")
+
+        assertEquals(setOf(first, second), hits.map { it.rowId }.toSet())
     }
 
     @Test
