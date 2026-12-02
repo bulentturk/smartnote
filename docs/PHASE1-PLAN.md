@@ -180,3 +180,20 @@ Bitti: Samsung Notes'tan PDF olarak dışa aktarılan not içe aktarılıyor, ü
 ## 6. Faz 1'de yapılmayacaklar
 
 Senkronizasyon, AI modülü, ileri düzey PDF metin/görsel düzenleme, bilgi grafiği, ses-yazı senkronizasyonu, Microsoft To Do entegrasyonu, katman UI'ı, mühendislik araçları. Hiçbiri için sahte buton veya işlevsiz ekran bırakılmaz. Samsung Notes `.sdocx` çözümü ve raster el yazısının yeniden tanınması da kapsam dışıdır ([ADR-0003](ADR/0003-samsung-notes-import.md)); içe aktarma yalnız PDF/görsel ile yapılır.
+
+---
+
+## M0 kanıtı — 2026-12-02
+
+M0, gerçek **Samsung Galaxy Tab S10 Ultra (SM-X920, Android 16 / API 36)** üzerinde kapatıldı. Emülatör bu makinede kullanılamadı (konuk Android açılışı tamamlanmadı, `adb` cihazı `offline` gösterdi); dört koşul gerçek cihazda doğrulandı.
+
+| Koşul | Sonuç |
+| --- | --- |
+| `./gradlew :app:assembleDebug` | exit 0 |
+| `./gradlew :app:testDebugUnitTest` | exit 0 (S0'da test seti boş) |
+| `./gradlew :app:installDebug` | `BUILD SUCCESSFUL`, "Installed on 1 device." |
+| Açılış + logcat | `topResumedActivity=com.bulent.smartnote/.MainActivity`, `mCurrentFocus` aynı pencere, `pidof` = 31868 (15 sn sonra da ayakta), crash tamponu ve `FATAL EXCEPTION`/ANR taraması boş |
+
+- APK: `app/build/outputs/apk/debug/app-debug.apk` — 9.277.416 bayt (9,28 MB).
+- Cihaz: `SM-X920`, Android 16, API 36; kurulum `adb` 36.0.2 ile.
+- Sınır: boş Kütüphane ekranının içeriği ekran görüntüsü/erişilebilirlik ağacıyla ayrıca kontrol edilmedi; kanıt odaklı pencere, ayakta süreç ve temiz logcat'tir.

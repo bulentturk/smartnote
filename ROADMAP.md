@@ -1,6 +1,6 @@
 # ROADMAP — Geliştirme Yolu Haritası
 
-Son güncelleme: 2026-12-01 · Durum: Faz 0
+Son güncelleme: 2026-12-02 · Durum: Faz 0 tamam (M0 kapandı)
 
 İşaretler: `[x]` depo içinde yapıldı · `[ ]` yapılmadı. **Hiçbir özellik gerçek cihazda doğrulanmadan tamamlandı sayılmaz.**
 
@@ -15,12 +15,12 @@ Son güncelleme: 2026-12-01 · Durum: Faz 0
 - [x] Faz 1 somut uygulama planı: [docs/PHASE1-PLAN.md](docs/PHASE1-PLAN.md)
 - [x] ADR-0001: Ink API 1.0.0 + `minSdk 26` + araç zinciri sürümleri — [docs/ADR/0001-ink-api-ve-minsdk.md](docs/ADR/0001-ink-api-ve-minsdk.md)
 - [x] ADR-0003: Samsung Notes'tan içe aktarma sınırları — [docs/ADR/0003-samsung-notes-import.md](docs/ADR/0003-samsung-notes-import.md)
-- [x] Geliştirme ortamının incelenmesi (Android Studio JBR 21, Android SDK platform 36, Gradle 8.13, `adb`) — gerçek cihaz **yok**, o kısım açık
-- [ ] Android proje iskeleti ve ilk başarılı derleme (M0) — iskelet + `assembleDebug` tamam (APK 8.9 MB); cihazda açılış bekliyor
+- [x] Geliştirme ortamının incelenmesi (Android Studio JBR 21, Android SDK platform 36, Gradle 8.13, `adb`) — cihaz: Galaxy Tab S10 Ultra (SM-X920, Android 16 / API 36)
+- [x] Android proje iskeleti, ilk başarılı derleme ve cihazda açılış (M0) — `assembleDebug` yeşil (APK 9,28 MB), SM-X920'de kuruldu ve açıldı, logcat temiz (2026-12-02)
 
 **Çıkış kriteri:** Boş bir Compose ekranı gerçek cihazda/emülatörde açılıyor ve derleme hatasız (M0, bkz. PHASE1-PLAN §4).
 
-> Not: İskelet yerel makinede oluşturuldu ve derlendi. M0'ın kapanması için bağlı bir cihaz/emülatör gerekir.
+> Not: M0 gerçek tablette kapatıldı — `installDebug` başarılı, uygulama açıldı ve 15 sn sonra hâlâ ayakta, çökme tamponu boş. Emülatör bu makinede konuk açılışını tamamlamadı (`offline`), bu yüzden kanıt emülatörden değil gerçek cihazdan alındı.
 
 ## Faz 1 — Temel akıllı defter
 
