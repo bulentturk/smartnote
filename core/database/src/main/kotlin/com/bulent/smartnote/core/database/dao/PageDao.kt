@@ -1,0 +1,32 @@
+package com.bulent.smartnote.core.database.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import com.bulent.smartnote.core.database.entity.PageEntity
+import com.bulent.smartnote.core.model.NotebookId
+import com.bulent.smartnote.core.model.PageId
+
+@Dao
+interface PageDao {
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insert(page: PageEntity)
+
+    @Update
+    fun update(page: PageEntity)
+
+    @Query("SELECT * FROM `page` WHERE `notebook_id` = :notebookId ORDER BY `position` ASC")
+    fun listByNotebook(notebookId: NotebookId): List<PageEntity>
+
+    @Query("SELECT * FROM `page` WHERE `id` = :id")
+    fun findById(id: PageId): PageEntity?
+
+    @Query("SELECT COALESCE(MAX(`position`), -1) + 1 FROM `page` WHERE `notebook_id` = :notebookId")
+    fun nextPosition(notebookId: NotebookId): Int
+
+    @Query("DELETE FROM `page` WHERE `id` = :id")
+    fun deleteById(id: PageId)
+}

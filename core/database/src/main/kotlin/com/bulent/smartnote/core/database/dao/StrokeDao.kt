@@ -1,0 +1,34 @@
+package com.bulent.smartnote.core.database.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import com.bulent.smartnote.core.database.entity.StrokeEntity
+import com.bulent.smartnote.core.model.PageId
+import com.bulent.smartnote.core.model.StrokeId
+
+@Dao
+interface StrokeDao {
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insert(stroke: StrokeEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insertAll(strokes: List<StrokeEntity>)
+
+    @Query(
+        "SELECT * FROM `stroke` WHERE `page_id` = :pageId AND `deleted_at` IS NULL " +
+            "ORDER BY `layer_id` ASC, `z` ASC",
+    )
+    fun listByPage(pageId: PageId): List<StrokeEntity>
+
+    @Query("SELECT * FROM `stroke` WHERE `id` = :id")
+    fun findById(id: StrokeId): StrokeEntity?
+
+    @Query("SELECT COUNT(*) FROM `stroke` WHERE `page_id` = :pageId AND `deleted_at` IS NULL")
+    fun countByPage(pageId: PageId): Int
+
+    @Query("UPDATE `stroke` SET `deleted_at` = :timestamp WHERE `id` = :id")
+    fun softDelete(id: StrokeId, timestamp: Long)
+}

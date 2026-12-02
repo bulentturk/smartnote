@@ -2,7 +2,7 @@
 
 S Pen öncelikli, native Android (Kotlin + Jetpack Compose + Jetpack Ink) not alma, PDF çalışma ve teknik çizim ortamı.
 
-> **Durum: Faz 0 tamamlandı — M0 kapandı (2026-12-02).** Depoda çalışan bir Compose iskeleti var: `:app:assembleDebug` yeşil, APK 9,28 MB. Uygulama Galaxy Tab S10 Ultra (**SM-X920, Android 16 / API 36**) üzerinde kuruldu ve açıldı; süreç ayakta, `MainActivity` odakta, logcat'te çökme/ANR yok (kanıt: [PHASE1-PLAN §4](docs/PHASE1-PLAN.md#m0-kanıtı--2026-12-02)). Emülatör bu makinede konuk açılışını tamamlamadı (`offline`), doğrulama gerçek tablette yapıldı. Faz 1'de **S1 (`:core:model` + stroke nokta kodeki) tamamlandı** — 14 birim testi yeşil; S2–S11 başlamadı. Hiçbir özellik "tamamlandı" olarak işaretlenmemiştir.
+> **Durum: Faz 0 tamamlandı — M0 kapandı (2026-12-02).** Depoda çalışan bir Compose iskeleti var: `:app:assembleDebug` yeşil, APK 9,28 MB. Uygulama Galaxy Tab S10 Ultra (**SM-X920, Android 16 / API 36**) üzerinde kuruldu ve açıldı; süreç ayakta, `MainActivity` odakta, logcat'te çökme/ANR yok (kanıt: [PHASE1-PLAN §4](docs/PHASE1-PLAN.md#m0-kanıtı--2026-12-02)). Emülatör bu makinede konuk açılışını tamamlamadı (`offline`), doğrulama gerçek tablette yapıldı. Faz 1'de **S1 (`:core:model` + stroke nokta kodeki) ve S2 (`:core:database` + FTS4) tamamlandı** — 14 birim + 10 enstrümantasyon testi yeşil; S3–S11 başlamadı. Hiçbir özellik "tamamlandı" olarak işaretlenmemiştir.
 
 ## Neden
 

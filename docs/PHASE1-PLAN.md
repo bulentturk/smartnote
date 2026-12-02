@@ -97,7 +97,7 @@ Bitti: `./gradlew :core:model:test` exit 0 — **tamamlandı** (14 test, 0 hata,
 
 `SmartnoteDatabase.kt`, `entity/*.kt` (notebook, page, layer, stroke, recognition_result, search_doc), `dao/*.kt`, `SearchFts.kt` (FTS4), `Migration.kt`, `DatabaseTest.kt` (in-memory Room + FTS yaz/oku/sil).
 
-Bitti: migration testi ve FTS testi geçer.
+Bitti: migration testi ve FTS testi geçer — **tamamlandı** (2026-12-02): `:core:database` modülü, Room 2.8.5 + KSP 2.1.20-2.0.1, şema v2 (`notebook`, `page`, `layer`, `stroke`, `recognition_result`, `search_doc`, `search_fts` FTS4/unicode61), `MIGRATION_1_2`, şema JSON'u `core/database/schemas/` altında. Testler `./gradlew :core:database:connectedDebugAndroidTest` ile gerçek cihazda koşulur (SM-X920, Android 16): 10 test, 0 hata. Enum'lar veritabanına `storageKey` ile ('paged', 'ballpoint') yazılır; Room'un varsayılan enum dönüşümü belgedeki biçimle uyuşmadığı için `Converters` içinde özel dönüştürücü eklendi. DAO'lar bloklayıcıdır; çağıran katman `Dispatchers.IO` kullanmalıdır (ARCHITECTURE §5).
 
 ### S3 — `:core:ui` + navigasyon
 
