@@ -1,6 +1,6 @@
 # Faz 1 — Somut Uygulama Planı
 
-Durum: plan (kod henüz yok) · Tarih: 2026-12-01 · Bağlayıcı belge
+Durum: S1 tamamlandı (kod var), S2 sırada · Tarih: 2026-12-02 · Bağlayıcı belge
 
 Her adım **yeşil derleme + yeşil test** ile biter. Adım sırası atlanmaz; sonraki adım kendi testleri geçmeden başlamaz.
 
@@ -91,7 +91,7 @@ Bitti: `./gradlew --version` → Gradle 9.9.3; derleme API 37 ile yeşil; `libs.
 
 `StrokePoint.kt`, `Stroke.kt`, `Tool.kt`, `BrushPreset.kt`, `Notebook.kt`, `Page.kt`, `Layer.kt`, `PageTemplate.kt`, `Ids.kt` + `StrokePointCodecTest.kt` (round-trip; basınç/eğim/zaman alanları).
 
-Bitti: `./gradlew :core:model:testDebugUnitTest` exit 0.
+Bitti: `./gradlew :core:model:test` exit 0 — **tamamlandı** (14 test, 0 hata, 2026-12-02). Bu makinede proje yolu ASCII dışı olduğu için testler `-Dorg.gradle.jvmargs="-Xmx2048m -Dfile.encoding=windows-1254"` ile koşulur (gradle/gradle#30304; kalıcı çözüm S0B).
 
 ### S2 — `:core:database`
 

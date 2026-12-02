@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "SMARTNOTE"
 include(":app")
+include(":core:model")

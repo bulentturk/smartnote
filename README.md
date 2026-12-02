@@ -2,7 +2,7 @@
 
 S Pen öncelikli, native Android (Kotlin + Jetpack Compose + Jetpack Ink) not alma, PDF çalışma ve teknik çizim ortamı.
 
-> **Durum: Faz 0 tamamlandı — M0 kapandı (2026-12-02).** Depoda çalışan bir Compose iskeleti var: `:app:assembleDebug` yeşil, APK 9,28 MB. Uygulama Galaxy Tab S10 Ultra (**SM-X920, Android 16 / API 36**) üzerinde kuruldu ve açıldı; süreç ayakta, `MainActivity` odakta, logcat'te çökme/ANR yok (kanıt: [PHASE1-PLAN §4](docs/PHASE1-PLAN.md#m0-kanıtı--2026-12-02)). Emülatör bu makinede konuk açılışını tamamlamadı (`offline`), doğrulama gerçek tablette yapıldı. Faz 1 adımları (S1–S11) başlamadı. Hiçbir özellik "tamamlandı" olarak işaretlenmemiştir.
+> **Durum: Faz 0 tamamlandı — M0 kapandı (2026-12-02).** Depoda çalışan bir Compose iskeleti var: `:app:assembleDebug` yeşil, APK 9,28 MB. Uygulama Galaxy Tab S10 Ultra (**SM-X920, Android 16 / API 36**) üzerinde kuruldu ve açıldı; süreç ayakta, `MainActivity` odakta, logcat'te çökme/ANR yok (kanıt: [PHASE1-PLAN §4](docs/PHASE1-PLAN.md#m0-kanıtı--2026-12-02)). Emülatör bu makinede konuk açılışını tamamlamadı (`offline`), doğrulama gerçek tablette yapıldı. Faz 1'de **S1 (`:core:model` + stroke nokta kodeki) tamamlandı** — 14 birim testi yeşil; S2–S11 başlamadı. Hiçbir özellik "tamamlandı" olarak işaretlenmemiştir.
 
 ## Neden
 
@@ -51,6 +51,11 @@ cd smartnote
 
 - JDK 17+ ve Android SDK gerekir. `local.properties` (SDK yolu) commit edilmez.
 - Derleme, sistemdeki JDK 25 yerine **JDK 21** (Android Studio JBR) ile çalıştırıldı; Gradle 8.13 JDK 25'i çalıştırmıyor. `sourceCompatibility`/`jvmTarget` 17.
+- **Windows uyarısı:** Proje yolu ASCII dışı karakter içeriyorsa (bu makinede "Bülent TÜRK") Gradle 8.13'ün test worker'ı `Could not find or load main class worker.org.gradle…GradleWorkerMain` ile düşer: daemon classpath argfile'ını UTF-8 yazıyor, JVM onu yerel kodlamayla (cp1254) okuyor ([gradle/gradle#30304](https://github.com/gradle/gradle/issues/30304)). Burada testler şöyle koşuluyor:
+  ```bash
+  ./gradlew -Dorg.gradle.jvmargs="-Xmx2048m -Dfile.encoding=windows-1254" :core:model:test
+  ```
+  Kalıcı çözüm S0B (Gradle 9.9.3) yükseltmesidir; `gradle.properties` içine makineye özgü kodlama yazılmadı.
 - İskelet **AGP 8.13.0 / Gradle 8.13 / Kotlin 2.1.20 / compileSdk 36** ile kilitli (makinede yalnız `platforms;android-36` kurulu). Hedef sürümler AGP 9.5.3 / Gradle 9.9.3 / Kotlin 2.4.21 / compileSdk 37'dir ve yükseltme [docs/PHASE1-PLAN.md](docs/PHASE1-PLAN.md) §3 **S0B** adımıdır.
 
 ## Geliştirme kuralları

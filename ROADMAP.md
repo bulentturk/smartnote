@@ -27,7 +27,7 @@ Son güncelleme: 2026-12-02 · Durum: Faz 0 tamam (M0 kapandı)
 Adım adım plan, dosya sırası ve bitti kriterleri: [docs/PHASE1-PLAN.md](docs/PHASE1-PLAN.md).
 
 - [ ] S0 Ana ekran ve kütüphane (defter/klasör ızgarası, favoriler, son kullanılanlar)
-- [ ] S1 `:core:model`
+- [x] S1 `:core:model` — stroke nokta kodeki (sürüm 1, 14 baytlık sabit kayıt) + 14 birim testi yeşil (2026-12-02)
 - [ ] S2 `:core:database`
 - [ ] S3 `:core:ui` + navigasyon
 - [ ] S4 `:document` — klasör, defter, sayfa yönetimi (oluştur, yeniden adlandır, sırala, sil, geri dönüşüm kutusu)
