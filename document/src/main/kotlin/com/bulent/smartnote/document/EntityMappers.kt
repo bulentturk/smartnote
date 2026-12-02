@@ -55,6 +55,7 @@ internal fun PageEntity.toModel(): Page = Page(
     updatedAt = updatedAt,
     cameraJson = cameraJson,
     version = version,
+    typedText = typedText,
 )
 
 internal fun Page.toEntity(): PageEntity = PageEntity(
@@ -68,6 +69,7 @@ internal fun Page.toEntity(): PageEntity = PageEntity(
     version = version,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    typedText = typedText,
 )
 
 internal fun LayerEntity.toModel(): Layer = Layer(

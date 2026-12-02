@@ -1,5 +1,6 @@
 package com.bulent.smartnote.ui
 
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -23,6 +24,7 @@ import com.bulent.smartnote.data.DatabaseProvider
 import com.bulent.smartnote.data.DocumentContainer
 import com.bulent.smartnote.data.RecognitionProvider
 import com.bulent.smartnote.recognition.HandwritingLanguage
+import com.bulent.smartnote.ui.capture.QuickNoteActivity
 import com.bulent.smartnote.ui.editor.EditorViewModel
 import com.bulent.smartnote.ui.editor.PageEditorScreen
 import com.bulent.smartnote.ui.library.LibraryScreen
@@ -97,6 +99,9 @@ fun AppNavHost(
                 viewModel = viewModel,
                 onOpenNotebook = { notebookId -> navController.navigate(Routes.editor(notebookId)) },
                 onOpenPdf = { navController.navigate(Routes.PDF) },
+                onOpenQuickNote = {
+                    context.startActivity(Intent(context, QuickNoteActivity::class.java))
+                },
                 onOpenSearch = { navController.navigate(Routes.SEARCH) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenTrash = { navController.navigate(Routes.TRASH) },

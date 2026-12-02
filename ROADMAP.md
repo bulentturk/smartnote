@@ -36,7 +36,7 @@ Adım adım plan, dosya sırası ve bitti kriterleri: [docs/PHASE1-PLAN.md](docs
 - [x] S7 `:search` — FTS4 indeksi (`search_fts`/`search_doc`), Türkçe `I/ı`–`İ/i` normalizasyonu ve tırnaklı önek sorgusu, tanınan metnin indekslenmesi, arama ekranı ve sonuçta sayfa + bölge çerçevesi; geri alma indeksi düşürüyor; 19 birim + 2 uçtan uca UI testi yeşil (2026-12-02). Yalnız mürekkep kaynağı indeksleniyor; gövdeleme/yazım toleransı yok
 - [x] S8 `:pdf` — SAF ile PDF açma, `PdfRenderer` ile sayfa çizimi, sayfa puntosunda vektörel el yazısı açıklama, açıklamaları PDF içerik SHA-256'sıyla `pdf_annotation` tablosunda (şema v3) kalıcı saklama ve aynı PDF açılınca geri yükleme, tüm sayfaları açıklamalarla dışa aktarma; 10 birim + 4 cihaz testi yeşil (2026-12-02). Aranabilir PDF/metin çıkarma ve seçili sayfa dışa aktarma açık
 - [x] S9 `:backup` — `.smartnote` paketi (manifest + SQLite anlık görüntüsü), manuel yedek/geri yükleme, doğrulama ve geri yükleme öncesi onay; 4 cihaz testi yeşil (2026-12-02). Zamanlanmış/otomatik paket yedeği ve bulut aktarımı sonraki adımlarda; çizimler zaten kalem kalkınca anında kaydedilir
-- [ ] S10 `:capture` — widget, paylaşım menüsü, hızlı not
+- [x] S10 `:capture` — hızlı not ekranı, başlıksız notlar için Inbox, `text/plain` paylaşım filtresi, ana ekran widget'ı (RemoteViews); şema v4 `page.typed_text`; 3 birim + 1 cihaz testi yeşil (2026-12-02). PDF/görsel paylaşımı S11'de; widget Glance değil
 - [ ] S11 Samsung Notes içe aktarma (PDF/görsel) — [ADR-0003](docs/ADR/0003-samsung-notes-import.md)
 - [ ] Kurulabilir APK
 

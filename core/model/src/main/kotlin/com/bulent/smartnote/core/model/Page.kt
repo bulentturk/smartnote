@@ -15,6 +15,8 @@ data class Page(
     val updatedAt: Long,
     val cameraJson: String? = null,
     val version: Int = 0,
+    /** Klavye ile yazılan/hızlı notla gelen metin; mürekkep katmanından bağımsızdır. */
+    val typedText: String? = null,
 ) {
     init {
         require(position >= 0) { "Sayfa sırası negatif olamaz: $position" }

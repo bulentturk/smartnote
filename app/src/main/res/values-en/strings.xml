@@ -20,6 +20,7 @@
     <string name="dialog_new_notebook_title">New notebook</string>
     <string name="field_notebook_title">Notebook name</string>
     <string name="action_create">Create</string>
+    <string name="action_save">Save</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_move_to_trash">Move to trash</string>
     <string name="action_restore">Restore</string>
@@ -30,6 +31,12 @@
     <string name="editor_title">Page</string>
     <string name="action_undo">Undo</string>
     <string name="editor_hint">Start writing with your pen</string>
+    <string name="editor_typed_text_title">Note text</string>
+    <string name="quick_note_title">Quick note</string>
+    <string name="quick_note_title_field">Title (optional)</string>
+    <string name="quick_note_hint">Write a note…</string>
+    <string name="quick_note_failed">Could not save the note</string>
+    <string name="quick_note_widget_action">Write a note</string>
     <string name="action_recognize">Recognize</string>
     <string name="editor_recognizing">Recognizing…</string>
     <string name="editor_recognized_title">Recognized text</string>

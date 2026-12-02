@@ -17,6 +17,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * v3: `pdf_annotation` tablosu — PDF içerik parmak izi, sayfa indeksi ve z sırasıyla vektörel
  * açıklamalar. Açıklama noktaları `StrokePointCodec` BLOB'udur; mevcut tablolar değişmez.
  */
+val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("ALTER TABLE `page` ADD COLUMN `typed_text` TEXT")
+    }
+}
+
 val MIGRATION_2_3: Migration = object : Migration(2, 3) {
     override fun migrate(database: SupportSQLiteDatabase) {
         database.execSQL(

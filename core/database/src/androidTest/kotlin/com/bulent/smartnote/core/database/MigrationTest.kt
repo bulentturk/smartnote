@@ -66,6 +66,40 @@ class MigrationTest {
     }
 
     @Test
+    fun v3denV4eGocSayfayiKorurVeYaziliMetinSutununuEkler() {
+        val name = "migration-3-4.db"
+        helper.createDatabase(name, 3).use { v3 ->
+            v3.execSQL(
+                "INSERT INTO `notebook` (`id`, `title`, `kind`, `is_encrypted`, `is_favorite`, " +
+                    "`created_at`, `updated_at`) VALUES ('nb-eski', 'Eski defter', 'paged', 0, 0, 1, 1)",
+            )
+            v3.execSQL(
+                "INSERT INTO `page` (`id`, `notebook_id`, `position`, `template_id`, `width_px`, " +
+                    "`height_px`, `version`, `created_at`, `updated_at`) " +
+                    "VALUES ('p-eski', 'nb-eski', 0, 'blank-a4', 1323, 1870, 1, 1, 1)",
+            )
+        }
+
+        val migrated = helper.runMigrationsAndValidate(name, 4, true, MIGRATION_3_4)
+
+        migrated.query(
+            "SELECT `id`, `typed_text` FROM `page` WHERE `id` = 'p-eski'",
+        ).use { cursor ->
+            assertTrue("v3 sayfası göç sonrası korunmalı", cursor.moveToFirst())
+            assertEquals("p-eski", cursor.getString(0))
+            assertTrue("typed_text eski sayfada boş olmalı", cursor.isNull(1))
+        }
+
+        migrated.execSQL("UPDATE `page` SET `typed_text` = 'hızlı not' WHERE `id` = 'p-eski'")
+        migrated.query(
+            "SELECT `typed_text` FROM `page` WHERE `id` = 'p-eski'",
+        ).use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("hızlı not", cursor.getString(0))
+        }
+    }
+
+    @Test
     fun v2denV3eGocEskiVeriyiKorurVePdfAciklamasiTablosunuEkler() {
         val name = "migration-2-3.db"
         helper.createDatabase(name, 2).use { v2 ->

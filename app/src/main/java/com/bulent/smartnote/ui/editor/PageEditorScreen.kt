@@ -102,6 +102,29 @@ fun PageEditorScreen(
                         .fillMaxSize()
                         .testTag(INK_SURFACE_TAG),
                 )
+                state.typedText?.takeIf { it.isNotBlank() }?.let { text ->
+                    Card(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(16.dp)
+                            .testTag(TYPED_TEXT_TAG),
+                    ) {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                            Text(
+                                text = stringResource(R.string.editor_typed_text_title),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                text = text,
+                                modifier = Modifier.padding(top = 4.dp),
+                                style = MaterialTheme.typography.bodyLarge,
+                                maxLines = 8,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
                 state.highlight?.let { region ->
                     Canvas(
                         modifier = Modifier
@@ -119,7 +142,7 @@ fun PageEditorScreen(
                         )
                     }
                 }
-                if (state.strokes.isEmpty()) {
+                if (state.strokes.isEmpty() && state.typedText.isNullOrBlank()) {
                     Text(
                         text = stringResource(R.string.editor_hint),
                         modifier = Modifier.align(Alignment.Center),
@@ -191,3 +214,4 @@ const val UNDO_TAG = "action-undo"
 const val RECOGNIZE_TAG = "action-recognize"
 const val RECOGNIZED_TEXT_TAG = "recognized-text"
 const val RECOGNITION_ERROR_TAG = "recognition-error"
+const val TYPED_TEXT_TAG = "typed-text"

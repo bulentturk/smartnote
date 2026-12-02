@@ -1,6 +1,6 @@
 # Faz 1 — Somut Uygulama Planı
 
-Durum: S1–S9 çekirdeği tamamlandı (kod var), S10 sırada · Tarih: 2026-12-02 · Bağlayıcı belge
+Durum: S1–S10 çekirdeği tamamlandı (kod var), S11 sırada · Tarih: 2026-12-02 · Bağlayıcı belge
 
 Her adım **yeşil derleme + yeşil test** ile biter. Adım sırası atlanmaz; sonraki adım kendi testleri geçmeden başlamaz.
 
@@ -184,7 +184,13 @@ Sınırlar (dürüstçe): yalnızca manuel yedekleme vardır; zamanlanmış/otom
 
 ### S10 — `:capture`
 
-`QuickNoteActivity.kt`, `QuickNoteWidget.kt` (Glance), `ShareReceiver.kt` (`ACTION_SEND`), `InboxUseCase.kt`.
+`QuickNoteActivity.kt`, `QuickNoteWidgetProvider.kt` (RemoteViews), `QuickNoteUseCase.kt` + Inbox; `ACTION_SEND text/plain` filtresi. Sayfaya klavye metni için şema v4 (`page.typed_text`) ve `MIGRATION_3_4` eklendi.
+
+Bitti: hızlı not yazılıyor, başlıklı not kendi defterine, başlıksız not tek **Inbox** defterine sayfa olarak kaydediliyor; metin düzenleyicide görünüyor ve FTS indeksinde `typed` kaynağıyla bulunuyor — **çekirdek tamamlandı** (2026-12-02).
+
+Doğrulama: `:document` 23 JVM testi (hızlı not başlığı, Inbox'ta toplama, boş metin reddi), `:app` 20 enstrümantasyon testi (hızlı not ekranı gerçek veritabanına yazıyor ve aramada bulunuyor; kütüphanede hızlı not düğmesi) yeşil; `assembleDebug` yeşil.
+
+Sınırlar (dürüstçe): paylaşım yalnız `text/plain` kabul eder; PDF/görsel paylaşımı S11'de. Widget Glance yerine RemoteViews kullanır ve yalnız hızlı not ekranını açar. Inbox ayrı bir sınıflandırma/etiketleme ekranı değildir; başlıksız notların toplandığı defterdir. Hızlı notta başlık alanı isteğe bağlıdır; metin düzenleyicide ilk 8 satır gösterilir, tam düzenleme için ayrı bir metin düzenleyici henüz yoktur.
 
 ### S11 — Samsung Notes içe aktarma (PDF/görsel)
 

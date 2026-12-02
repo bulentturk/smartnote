@@ -32,4 +32,6 @@ data class PageEntity(
     @ColumnInfo(name = "version") val version: Int = 0,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    /** Hızlı not / paylaşılan metin gibi klavye içeriği; v4'te eklendi. */
+    @ColumnInfo(name = "typed_text") val typedText: String? = null,
 )

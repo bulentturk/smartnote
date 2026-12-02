@@ -6,12 +6,14 @@ import com.bulent.smartnote.document.CreatePageUseCase
 import com.bulent.smartnote.document.NotebookRepository
 import com.bulent.smartnote.document.PageRepository
 import com.bulent.smartnote.document.PdfAnnotationRepository
+import com.bulent.smartnote.document.QuickNoteUseCase
 import com.bulent.smartnote.document.RecognitionRepository
 import com.bulent.smartnote.document.ReorderPagesUseCase
 import com.bulent.smartnote.document.StrokeRepository
 import com.bulent.smartnote.document.TrashUseCase
 import com.bulent.smartnote.search.SearchEngine
 import com.bulent.smartnote.search.SearchIndexer
+import com.bulent.smartnote.search.SearchSource
 
 /** `:document` ve `:search` modüllerinin nesnelerini tek yerden üretir. */
 class DocumentContainer(database: SmartnoteDatabase) {
@@ -29,4 +31,7 @@ class DocumentContainer(database: SmartnoteDatabase) {
     val createPage = CreatePageUseCase(pages)
     val reorderPages = ReorderPagesUseCase(pages)
     val trash = TrashUseCase(notebooks)
+    val quickNote = QuickNoteUseCase(notebooks, pages) { pageId, text ->
+        searchIndexer.replaceSource(pageId, SearchSource.TYPED, text)
+    }
 }

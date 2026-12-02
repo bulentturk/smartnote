@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
@@ -52,6 +53,7 @@ fun LibraryScreen(
     viewModel: LibraryViewModel,
     onOpenNotebook: (NotebookId) -> Unit,
     onOpenPdf: () -> Unit,
+    onOpenQuickNote: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenTrash: () -> Unit,
@@ -79,6 +81,15 @@ fun LibraryScreen(
                         modifier = Modifier.testTag(PDF_ACTION_TAG),
                     ) {
                         Text(stringResource(R.string.pdf_title))
+                    }
+                    IconButton(
+                        onClick = onOpenQuickNote,
+                        modifier = Modifier.testTag(QUICK_NOTE_ACTION_TAG),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Edit,
+                            contentDescription = stringResource(R.string.quick_note_title),
+                        )
                     }
                     IconButton(onClick = onOpenSearch) {
                         Icon(
@@ -225,3 +236,4 @@ private fun NewNotebookDialog(
 const val TAG = "screen-library"
 const val FIELD_TITLE_TAG = "field-notebook-title"
 const val PDF_ACTION_TAG = "action-pdf"
+const val QUICK_NOTE_ACTION_TAG = "action-quick-note"

@@ -123,6 +123,56 @@ class DocumentRepositoryTest {
     }
 
     @Test
+    fun hizliNotDefterSayfaVeIndeksOlusturur() {
+        var indexed: Pair<PageId, String>? = null
+        val quickNote = QuickNoteUseCase(notebooks, pages) { pageId, text ->
+            indexed = pageId to text
+        }
+
+        val summary = quickNote(
+            text = "  Birinci satır\nİkinci satır  ",
+            title = "Toplantı",
+            now = 500L,
+        )
+
+        assertEquals("Toplantı", summary.notebook.title)
+        assertEquals(1, summary.pageCount)
+        val page = pages.listByNotebook(summary.notebook.id).single()
+        assertEquals("Birinci satır\nİkinci satır", page.typedText)
+        assertEquals(page.id, indexed?.first)
+        assertEquals("Birinci satır\nİkinci satır", indexed?.second)
+    }
+
+    @Test
+    fun basliksizHizliNotlarAyniInboxDefterindeToplanir() {
+        val quickNote = QuickNoteUseCase(notebooks, pages)
+
+        val first = quickNote("ilk not", now = 600L)
+        val second = quickNote("ikinci not", now = 700L)
+
+        assertEquals("Inbox", first.notebook.title)
+        assertEquals(first.notebook.id, second.notebook.id)
+        assertEquals(2, second.pageCount)
+        assertEquals(1, notebookDao.rows.size)
+        assertEquals(
+            listOf("ilk not", "ikinci not"),
+            pages.listByNotebook(first.notebook.id).map { it.typedText },
+        )
+    }
+
+    @Test
+    fun bosHizliNotReddedilir() {
+        var failed = false
+        try {
+            QuickNoteUseCase(notebooks, pages)("   ")
+        } catch (expected: IllegalArgumentException) {
+            failed = true
+        }
+        assertTrue("Boş hızlı not reddedilmeliydi", failed)
+        assertTrue(notebookDao.rows.isEmpty())
+    }
+
+    @Test
     fun kaliciSilmeDefteriKaldirir() {
         val summary = createNotebook()
 

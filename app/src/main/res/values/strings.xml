@@ -20,6 +20,7 @@
     <string name="dialog_new_notebook_title">Yeni defter</string>
     <string name="field_notebook_title">Defter adı</string>
     <string name="action_create">Oluştur</string>
+    <string name="action_save">Kaydet</string>
     <string name="action_cancel">İptal</string>
     <string name="action_move_to_trash">Çöpe taşı</string>
     <string name="action_restore">Geri yükle</string>
@@ -30,6 +31,12 @@
     <string name="editor_title">Sayfa</string>
     <string name="action_undo">Geri al</string>
     <string name="editor_hint">Kalemle yazmaya başla</string>
+    <string name="editor_typed_text_title">Not metni</string>
+    <string name="quick_note_title">Hızlı not</string>
+    <string name="quick_note_title_field">Başlık (isteğe bağlı)</string>
+    <string name="quick_note_hint">Not yaz…</string>
+    <string name="quick_note_failed">Not kaydedilemedi</string>
+    <string name="quick_note_widget_action">Not yaz</string>
     <string name="action_recognize">Tanı</string>
     <string name="editor_recognizing">Tanınıyor…</string>
     <string name="editor_recognized_title">Tanınan metin</string>

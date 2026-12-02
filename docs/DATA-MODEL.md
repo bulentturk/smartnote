@@ -33,7 +33,8 @@ CREATE TABLE page (
   camera_json   TEXT,                   -- yakınlaştırma/kaydırma konumu
   version       INTEGER NOT NULL DEFAULT 0,
   created_at    INTEGER NOT NULL,
-  updated_at    INTEGER NOT NULL
+  updated_at    INTEGER NOT NULL,
+  typed_text    TEXT                    -- hızlı not/paylaşılan klavye metni (v4)
 );
 CREATE INDEX idx_page_notebook ON page(notebook_id, position);
 
@@ -163,6 +164,6 @@ CREATE INDEX index_pdf_annotation_document_key_page_index_z
 
 ## 7. Göç ve sürümleme
 
-- Şema sürümü `manifest.json` içinde tutulur; uygulama veritabanı şu an v3'tür (`MIGRATION_1_2`, `MIGRATION_2_3`). Room şema JSON'ları `core/database/schemas` altında sürümlenir.
+- Şema sürümü `manifest.json` içinde tutulur; uygulama veritabanı şu an v4'tür (`MIGRATION_1_2`, `MIGRATION_2_3`, `MIGRATION_3_4`). Room şema JSON'ları `core/database/schemas` altında sürümlenir.
 - Her migration için eski şema → yeni şema → veri bütünlüğü kontrolü hedeflenir; `MigrationTest` v1→v2 ve v2→v3 göçlerini `MigrationTestHelper` ile gerçek şema dosyaları üzerinden doğrular; v2→v3 testi eski defter/sayfa satırlarının korunduğunu ve yeni `pdf_annotation` tablosunun yazılabilir olduğunu kontrol eder.
 - Stroke biçimi sürümlenir; eski defterler açılabilir kalır.
