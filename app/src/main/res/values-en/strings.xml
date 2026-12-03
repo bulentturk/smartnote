@@ -94,7 +94,8 @@
     <string name="settings_backup_restored">Backup restored</string>
     <string name="settings_backup_failed">Backup operation failed</string>
     <string name="settings_backup_restore_confirm_title">Restore this backup?</string>
-    <string name="settings_backup_restore_confirm_text">This replaces the current notebooks, ink, recognition results and PDF annotations with the backup. This cannot be undone.</string>
+    <string name="settings_backup_restore_confirm_text">This replaces the current notebooks, ink, recognition results and PDF annotations with the backup. This cannot be undone. Current data is automatically backed up to Downloads first.</string>
+    <string name="settings_backup_safety_created">Current data was backed up before restore: %1$s</string>
     <string name="settings_backup_restore_confirm">Restore</string>
     <string name="model_turkish">Turkish handwriting</string>
     <string name="model_english">English handwriting</string>

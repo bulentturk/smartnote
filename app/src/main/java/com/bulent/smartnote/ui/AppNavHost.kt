@@ -22,6 +22,7 @@ import com.bulent.smartnote.core.ui.theme.ThemeMode
 import com.bulent.smartnote.data.AppSettings
 import com.bulent.smartnote.data.DatabaseProvider
 import com.bulent.smartnote.data.DocumentContainer
+import com.bulent.smartnote.data.DownloadsSafetyBackupWriter
 import com.bulent.smartnote.data.RecognitionProvider
 import com.bulent.smartnote.recognition.HandwritingLanguage
 import com.bulent.smartnote.ui.capture.QuickNoteActivity
@@ -224,12 +225,16 @@ fun AppNavHost(
                     filesRoot = context.filesDir,
                 )
             }
+            val safetyBackup = remember(context) {
+                DownloadsSafetyBackupWriter(context.applicationContext)
+            }
             val backupViewModel: BackupViewModel = viewModel(
                 factory = viewModelFactory {
                     initializer {
                         BackupViewModel(
                             backup = backup,
                             contentResolver = context.contentResolver,
+                            safetyBackup = safetyBackup,
                         )
                     }
                 },

@@ -3,6 +3,7 @@ package com.bulent.smartnote.ui.settings
 import android.content.Context
 import android.content.ContextWrapper
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -119,6 +120,7 @@ private fun SettingsScreenContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     val models by recognitionModels.state.collectAsStateWithLifecycle()
     val backupState by backup.state.collectAsStateWithLifecycle()
     var pendingRestoreUri by rememberSaveable { mutableStateOf<String?>(null) }
@@ -133,6 +135,13 @@ private fun SettingsScreenContent(
 
     LaunchedEffect(backupState.restoredAt) {
         if (backupState.restoredAt != null) {
+            backupState.safetyBackupName?.let { name ->
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.settings_backup_safety_created, name),
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
             backup.consumeRestored()
             onRestoreComplete()
         }

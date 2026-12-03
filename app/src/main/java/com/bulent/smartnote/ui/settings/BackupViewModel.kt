@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bulent.smartnote.backup.BackupException
 import com.bulent.smartnote.backup.SmartnoteBackup
+import com.bulent.smartnote.data.SafetyBackupWriter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +28,8 @@ data class BackupUiState(
     val detail: String? = null,
     /** Başarılı geri yüklemeden sonra kütüphaneye dönmek için kullanılan tek seferlik işaret. */
     val restoredAt: Long? = null,
+    /** Geri yükleme öncesi oluşturulan güvenlik yedeğinin dosya adı. */
+    val safetyBackupName: String? = null,
 )
 
 /**
@@ -36,6 +39,7 @@ data class BackupUiState(
 class BackupViewModel(
     private val backup: SmartnoteBackup,
     private val contentResolver: ContentResolver,
+    private val safetyBackup: SafetyBackupWriter? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(BackupUiState())
@@ -67,8 +71,10 @@ class BackupViewModel(
         if (_state.value.busy) return
         viewModelScope.launch {
             _state.update { it.copy(busy = true, message = null, detail = null) }
+            var safetyBackupName: String? = null
             val result = runCatching {
                 withContext(Dispatchers.IO) {
+                    safetyBackupName = safetyBackup?.write(backup)
                     val input = contentResolver.openInputStream(uri)
                         ?: throw IOException("Seçilen yedek okunamadı")
                     input.use { backup.restoreFrom(it) }
@@ -81,6 +87,7 @@ class BackupViewModel(
                             busy = false,
                             message = BackupMessage.RESTORED,
                             restoredAt = System.currentTimeMillis(),
+                            safetyBackupName = safetyBackupName,
                         )
                     },
                     onFailure = { error ->

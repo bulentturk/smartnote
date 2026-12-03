@@ -94,7 +94,8 @@
     <string name="settings_backup_restored">Yedek geri yüklendi</string>
     <string name="settings_backup_failed">Yedek işlemi başarısız</string>
     <string name="settings_backup_restore_confirm_title">Yedek geri yüklensin mi?</string>
-    <string name="settings_backup_restore_confirm_text">Bu işlem mevcut defterleri, mürekkebi, tanıma sonuçlarını ve PDF açıklamalarını yedekteki verilerle değiştirir. Geri alınamaz.</string>
+    <string name="settings_backup_restore_confirm_text">Bu işlem mevcut defterleri, mürekkebi, tanıma sonuçlarını ve PDF açıklamalarını yedekteki verilerle değiştirir. Geri alınamaz. Mevcut veriler önce İndirilenler\'e otomatik olarak yedeklenir.</string>
+    <string name="settings_backup_safety_created">Geri yükleme öncesi mevcut veriler yedeklendi: %1$s</string>
     <string name="settings_backup_restore_confirm">Geri yükle</string>
     <string name="model_turkish">Türkçe el yazısı</string>
     <string name="model_english">İngilizce el yazısı</string>
