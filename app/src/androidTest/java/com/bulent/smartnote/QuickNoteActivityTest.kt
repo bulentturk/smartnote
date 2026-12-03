@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.bulent.smartnote.data.DatabaseProvider
 import com.bulent.smartnote.ui.capture.QuickNoteActivity
 import com.bulent.smartnote.ui.capture.SAVE_TAG
@@ -15,8 +16,11 @@ import com.bulent.smartnote.ui.capture.TITLE_FIELD_TAG
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,8 +29,28 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class QuickNoteActivityTest {
 
+    companion object {
+        @BeforeClass
+        @JvmStatic
+        fun keepScreenOnForSuite() {
+            keepScreenOnForTests(InstrumentationRegistry.getInstrumentation().targetContext)
+        }
+
+        @AfterClass
+        @JvmStatic
+        fun releaseScreenForSuite() {
+            releaseScreenWakeLock()
+        }
+    }
+
     @get:Rule
     val composeRule = createAndroidComposeRule<QuickNoteActivity>()
+
+    @Before
+    fun wakeTabletAndWaitForEditor() {
+        wakeDeviceAndUnlock()
+        composeRule.waitForTag(TITLE_FIELD_TAG)
+    }
 
     @Test
     fun hizliNotKaydedilirVeAramadaBulunur() {

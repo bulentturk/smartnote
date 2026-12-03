@@ -36,22 +36,25 @@ import java.util.Locale
  * Yerleşik sayfa zeminini çizer. Sayfa koordinatları mürekkeple aynı yüzeyi kullanır; şablon
  * çizgileri ekran boyutuna oranlanır, böylece yakınlaştırma gelene kadar mürekkeple hizalanır.
  *
- * Günlük/haftalık plan etiketleri elle girilmez: sayfanın oluşturulma anı ([createdAt]) tabletin
- * saat dilimine göre yerelleştirilmiş tarih, gün ve saat metinlerine çevrilir. Böylece plan notu
- * açıldığında tarih bilgisi kendiliğinden gelir; sayfa yeniden açıldığında aynı tarih korunur.
+ * Günlük/haftalık plan etiketleri elle girilmez: plana geçiş anında tabletten alınan
+ * [plannerDate] (yoksa sayfanın oluşturma anı) tabletin saat dilimine göre yerelleştirilmiş tarih,
+ * gün ve saat metinlerine çevrilir. Böylece plan notu açıldığında tarih bilgisi kendiliğinden
+ * gelir; plana sonradan geçilirse tarih eski sayfa tarihine değil, geçiş anına düşer.
  */
 @Composable
 fun PageTemplateBackground(
     templateId: String,
     createdAt: Long,
+    plannerDate: Long?,
     modifier: Modifier = Modifier,
 ) {
     val template = PageTemplate.fromId(templateId) ?: PageTemplate.Blank
     val lineColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
     val markerColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
     val locale = LocalConfiguration.current.locales[0]
-    val plannerLabels = remember(template.kind, createdAt, locale) {
-        plannerLabelsFor(template.kind, createdAt, locale)
+    val planDate = plannerDate ?: createdAt
+    val plannerLabels = remember(template.kind, planDate, locale) {
+        plannerLabelsFor(template.kind, planDate, locale)
     }
 
     Canvas(

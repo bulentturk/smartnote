@@ -47,6 +47,8 @@ data class EditorUiState(
     val templateId: String = PageTemplate.Blank.id,
     /** Plan şablonu tarih/gün etiketleri bu oluşturma anından türetilir. */
     val createdAt: Long = 0L,
+    /** Plan tarihi; plana geçiş anında tabletten alınır ve kalıcı saklanır. */
+    val plannerDate: Long? = null,
     val typedText: String? = null,
     val backgroundRef: String? = null,
     val strokes: List<Stroke> = emptyList(),
@@ -168,6 +170,7 @@ class EditorViewModel(
             layerId = layer.id,
             templateId = page.templateId,
             createdAt = page.createdAt,
+            plannerDate = page.plannerDate,
             typedText = page.typedText,
             backgroundRef = page.backgroundRef,
             strokes = inkRepository.listByPage(page.id),
@@ -186,6 +189,7 @@ class EditorViewModel(
             layerId = opened.layerId,
             templateId = opened.templateId,
             createdAt = opened.createdAt,
+            plannerDate = opened.plannerDate,
             typedText = opened.typedText,
             backgroundRef = opened.backgroundRef,
             strokes = opened.strokes,
@@ -329,6 +333,7 @@ class EditorViewModel(
         val layerId: LayerId,
         val templateId: String,
         val createdAt: Long,
+        val plannerDate: Long?,
         val typedText: String?,
         val backgroundRef: String?,
         val strokes: List<Stroke>,

@@ -45,6 +45,7 @@ class PageRepository(
             updatedAt = now,
             typedText = typedText?.trim()?.takeIf { it.isNotEmpty() },
             backgroundRef = backgroundRef,
+            plannerDate = if (template.isPlanner) now else null,
         )
         pageDao.insert(page.toEntity())
         layerDao.insert(
@@ -89,17 +90,21 @@ class PageRepository(
         require(page.backgroundRef == null) {
             "İçe aktarılmış zeminin şablonu değiştirilemez"
         }
+        // Plan tarihi şablon değişim anında tabletten alınır; plan dışına çıkınca temizlenir.
+        val plannerDate = if (template.isPlanner) now else null
         pageDao.updateTemplate(
             id = id,
             templateId = template.id,
             widthPx = template.widthPx,
             heightPx = template.heightPx,
+            plannerDate = plannerDate,
             timestamp = now,
         )
         return page.copy(
             templateId = template.id,
             widthPx = template.widthPx,
             heightPx = template.heightPx,
+            plannerDate = plannerDate,
             updatedAt = now,
         )
     }

@@ -66,6 +66,42 @@ class MigrationTest {
     }
 
     @Test
+    fun v5denV6yeGocPlanTarihiniKorurVePlanSutununuEkler() {
+        val name = "migration-5-6.db"
+        helper.createDatabase(name, 5).use { v5 ->
+            v5.execSQL(
+                "INSERT INTO `notebook` (`id`, `title`, `kind`, `is_encrypted`, `is_favorite`, " +
+                    "`created_at`, `updated_at`) VALUES ('nb-eski', 'Eski defter', 'paged', 0, 0, 1, 1)",
+            )
+            v5.execSQL(
+                "INSERT INTO `page` (`id`, `notebook_id`, `position`, `template_id`, `width_px`, " +
+                    "`height_px`, `version`, `created_at`, `updated_at`) " +
+                    "VALUES ('p-plan', 'nb-eski', 0, 'daily-planner-a4', 1323, 1870, 1, 111, 111)",
+            )
+            v5.execSQL(
+                "INSERT INTO `page` (`id`, `notebook_id`, `position`, `template_id`, `width_px`, " +
+                    "`height_px`, `version`, `created_at`, `updated_at`) " +
+                    "VALUES ('p-bos', 'nb-eski', 1, 'blank-a4', 1323, 1870, 1, 222, 222)",
+            )
+        }
+
+        val migrated = helper.runMigrationsAndValidate(name, 6, true, MIGRATION_5_6)
+
+        migrated.query(
+            "SELECT `planner_date` FROM `page` WHERE `id` = 'p-plan'",
+        ).use { cursor ->
+            assertTrue("Plan sayfası göç sonrası korunmalı", cursor.moveToFirst())
+            assertEquals(111L, cursor.getLong(0))
+        }
+        migrated.query(
+            "SELECT `planner_date` FROM `page` WHERE `id` = 'p-bos'",
+        ).use { cursor ->
+            assertTrue("Boş sayfa göç sonrası korunmalı", cursor.moveToFirst())
+            assertTrue("Boş sayfanın plan tarihi boş olmalı", cursor.isNull(0))
+        }
+    }
+
+    @Test
     fun v4denV5eGocSayfayiKorurVeZeminSutununuEkler() {
         val name = "migration-4-5.db"
         helper.createDatabase(name, 4).use { v4 ->

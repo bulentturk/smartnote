@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.bulent.smartnote.data.AppSettings
 import com.bulent.smartnote.data.DatabaseProvider
 import com.bulent.smartnote.data.RecognitionProvider
@@ -50,11 +52,15 @@ import com.bulent.smartnote.ui.settings.RECOGNITION_MODELS_TAG
 import com.bulent.smartnote.ui.settings.TAG as SETTINGS_TAG
 import com.bulent.smartnote.ui.trash.TAG as TRASH_TAG
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.After
+import org.junit.AfterClass
 import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.BeforeClass
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -74,6 +80,20 @@ private const val MAX_DRAW_ATTEMPTS = 4
 
 @RunWith(AndroidJUnit4::class)
 class MainActivityTest {
+
+    companion object {
+        @BeforeClass
+        @JvmStatic
+        fun keepScreenOnForSuite() {
+            keepScreenOnForTests(InstrumentationRegistry.getInstrumentation().targetContext)
+        }
+
+        @AfterClass
+        @JvmStatic
+        fun releaseScreenForSuite() {
+            releaseScreenWakeLock()
+        }
+    }
 
     private val resetState = object : TestRule {
         override fun apply(base: Statement, description: Description): Statement =
@@ -100,6 +120,12 @@ class MainActivityTest {
 
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(resetState).around(composeRule)
+
+    @Before
+    fun wakeTabletAndWaitForLibrary() {
+        wakeDeviceAndUnlock()
+        composeRule.waitForTag(LIBRARY_TAG)
+    }
 
     @After
     fun clearRecognizerOverride() {
@@ -334,6 +360,41 @@ class MainActivityTest {
 
         val today = LocalDate.now()
         composeRule.onNodeWithContentDescription("plan:$today", substring = true).assertExists()
+    }
+
+    @Test
+    fun planaGecinceTarihEskiOlusturmaAnindanGelmez() {
+        createNotebook("Eski sayfa")
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = DatabaseProvider.get(context)
+        val yesterday = LocalDate.now().minusDays(1)
+        val yesterdayMillis = yesterday.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        runBlocking {
+            withContext(Dispatchers.IO) {
+                val notebook = db.notebookDao().listVisible().single { it.title == "Eski sayfa" }
+                val page = db.pageDao().listByNotebook(notebook.id).single()
+                db.pageDao().update(page.copy(createdAt = yesterdayMillis))
+            }
+        }
+
+        openEditor("Eski sayfa")
+        composeRule.onNodeWithTag(TEMPLATE_ACTION_TAG).performClick()
+        composeRule.onNodeWithTag("$TEMPLATE_CHIP_TAG_PREFIX-daily-planner")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithTag(TEMPLATE_CHANGE_CONFIRM_TAG).performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("$TEMPLATE_TAG_PREFIX-daily-planner")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+
+        val today = LocalDate.now()
+        composeRule.onNodeWithContentDescription("plan:$today", substring = true).assertExists()
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithContentDescription("plan:$yesterday", substring = true)
+                .fetchSemanticsNodes().size,
+        )
     }
 
     @Test

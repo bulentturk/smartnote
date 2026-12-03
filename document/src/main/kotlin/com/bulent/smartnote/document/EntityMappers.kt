@@ -57,6 +57,7 @@ internal fun PageEntity.toModel(): Page = Page(
     version = version,
     typedText = typedText,
     backgroundRef = backgroundRef,
+    plannerDate = plannerDate,
 )
 
 internal fun Page.toEntity(): PageEntity = PageEntity(
@@ -72,6 +73,7 @@ internal fun Page.toEntity(): PageEntity = PageEntity(
     updatedAt = updatedAt,
     typedText = typedText,
     backgroundRef = backgroundRef,
+    plannerDate = plannerDate,
 )
 
 internal fun LayerEntity.toModel(): Layer = Layer(

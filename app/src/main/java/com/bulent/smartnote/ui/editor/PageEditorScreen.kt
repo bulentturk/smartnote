@@ -125,6 +125,7 @@ fun PageEditorScreen(
                     PageTemplateBackground(
                         templateId = state.templateId,
                         createdAt = state.createdAt,
+                        plannerDate = state.plannerDate,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }

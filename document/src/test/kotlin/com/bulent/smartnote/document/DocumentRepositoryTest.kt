@@ -59,6 +59,33 @@ class DocumentRepositoryTest {
     }
 
     @Test
+    fun planSablonuOlusturmaAniniTarihCapasiOlarakSaklar() {
+        val summary = createNotebook(template = PageTemplate.DailyPlanner, now = 100L)
+
+        val page = pages.listByNotebook(summary.notebook.id).single()
+
+        assertEquals(PageTemplate.DailyPlanner.id, page.templateId)
+        assertEquals(100L, page.plannerDate)
+    }
+
+    @Test
+    fun planaGecinceTarihDegisimAnindaGuncellenir() {
+        val summary = createNotebook(now = 100L)
+        val page = pages.listByNotebook(summary.notebook.id).single()
+
+        val daily = pages.updateTemplate(page.id, PageTemplate.DailyPlanner, now = 250L)
+        assertEquals(250L, daily?.plannerDate)
+        assertEquals(250L, pages.find(page.id)!!.plannerDate)
+
+        val weekly = pages.updateTemplate(page.id, PageTemplate.WeeklyPlanner, now = 300L)
+        assertEquals(300L, weekly?.plannerDate)
+        assertEquals(300L, pages.find(page.id)!!.plannerDate)
+
+        pages.updateTemplate(page.id, PageTemplate.Grid, now = 350L)
+        assertNull(pages.find(page.id)!!.plannerDate)
+    }
+
+    @Test
     fun sayfaSablonuSonradanDegistirilebilir() {
         val summary = createNotebook()
         val page = pages.listByNotebook(summary.notebook.id).single()
@@ -73,6 +100,7 @@ class DocumentRepositoryTest {
         assertEquals(PageTemplate.Grid.id, pages.find(page.id)!!.templateId)
         assertEquals(PageTemplate.Grid.widthPx, pages.find(page.id)!!.widthPx)
         assertEquals(150L, pages.find(page.id)!!.updatedAt)
+        assertNull(pages.find(page.id)!!.plannerDate)
     }
 
     @Test
@@ -303,6 +331,7 @@ private class FakePageDao : PageDao {
         templateId: String,
         widthPx: Int,
         heightPx: Int,
+        plannerDate: Long?,
         timestamp: Long,
     ): Int {
         val existing = rows[id] ?: return 0
@@ -310,6 +339,7 @@ private class FakePageDao : PageDao {
             templateId = templateId,
             widthPx = widthPx,
             heightPx = heightPx,
+            plannerDate = plannerDate,
             updatedAt = timestamp,
         )
         return 1

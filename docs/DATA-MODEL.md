@@ -1,6 +1,6 @@
 # Veri Modeli
 
-Durum: tasarım (Faz 0) — şema v2 olarak uygulandı (S2); FTS4 indeksi ve Türkçe normalizasyon S7'de çalışıyor. Aşağıdaki SQL taslak amaçlıdır; tek doğru kaynak Room şemasıdır.
+Durum: tasarım (Faz 0) — şema v6 olarak uygulandı; FTS4 indeksi ve Türkçe normalizasyon S7'de çalışıyor. Aşağıdaki SQL taslak amaçlıdır; tek doğru kaynak Room şemasıdır.
 
 ## 1. Kavramlar
 
@@ -35,11 +35,14 @@ CREATE TABLE page (
   created_at    INTEGER NOT NULL,
   updated_at    INTEGER NOT NULL,
   typed_text    TEXT,                   -- hızlı not/paylaşılan klavye metni (v4)
-  background_ref TEXT                   -- içe aktarılan PDF/görsel zemini, uygulama dosyası (v5)
+  background_ref TEXT,                  -- içe aktarılan PDF/görsel zemini, uygulama dosyası (v5)
+  planner_date  INTEGER                 -- günlük/haftalık plana geçiş anı, tablet saatinden (v6)
 );
 CREATE INDEX idx_page_notebook ON page(notebook_id, position);
--- Günlük/haftalık plan tarih, gün ve saat etiketleri ayrıca saklanmaz; sayfanın `created_at`
--- değeri cihazın saat dilimi ve diline göre yerelleştirilerek gösterilir.
+-- Günlük/haftalık plan tarih, gün ve saat etiketleri `planner_date` değerinden türetilir.
+-- Plan şablonuna geçildiği anda tabletin saatiyle bir kez alınır ve kalıcı saklanır; plan dışına
+-- çıkılınca temizlenir. Plan şablonuyla oluşturulan eski sayfalarda göç, `planner_date` alanını
+-- `created_at` ile doldurur; böylece önceki tarih görünümü korunur.
 
 CREATE TABLE layer (
   id          TEXT PRIMARY KEY,

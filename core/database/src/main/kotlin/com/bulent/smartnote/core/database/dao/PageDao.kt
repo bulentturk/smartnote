@@ -35,13 +35,15 @@ interface PageDao {
 
     @Query(
         "UPDATE `page` SET `template_id` = :templateId, `width_px` = :widthPx, " +
-            "`height_px` = :heightPx, `updated_at` = :timestamp WHERE `id` = :id",
+            "`height_px` = :heightPx, `planner_date` = :plannerDate, " +
+            "`updated_at` = :timestamp WHERE `id` = :id",
     )
     fun updateTemplate(
         id: PageId,
         templateId: String,
         widthPx: Int,
         heightPx: Int,
+        plannerDate: Long?,
         timestamp: Long,
     ): Int
 

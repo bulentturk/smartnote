@@ -17,6 +17,17 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * v3: `pdf_annotation` tablosu — PDF içerik parmak izi, sayfa indeksi ve z sırasıyla vektörel
  * açıklamalar. Açıklama noktaları `StrokePointCodec` BLOB'udur; mevcut tablolar değişmez.
  */
+val MIGRATION_5_6: Migration = object : Migration(5, 6) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("ALTER TABLE `page` ADD COLUMN `planner_date` INTEGER")
+        // Eski plan sayfaları etiketlerini oluşturma anından türetiyordu; göçte bu an korunur.
+        database.execSQL(
+            "UPDATE `page` SET `planner_date` = `created_at` " +
+                "WHERE `template_id` IN ('daily-planner-a4', 'weekly-planner-a4')",
+        )
+    }
+}
+
 val MIGRATION_4_5: Migration = object : Migration(4, 5) {
     override fun migrate(database: SupportSQLiteDatabase) {
         database.execSQL("ALTER TABLE `page` ADD COLUMN `background_ref` TEXT")

@@ -36,4 +36,6 @@ data class PageEntity(
     @ColumnInfo(name = "typed_text") val typedText: String? = null,
     /** İçe aktarılan PDF/görsel sayfasının uygulama içi dosya yolu; v5'te eklendi. */
     @ColumnInfo(name = "background_ref") val backgroundRef: String? = null,
+    /** Plan şablonunun tarih çapası; plana geçiş anında tablet saatinden alınır; v6'da eklendi. */
+    @ColumnInfo(name = "planner_date") val plannerDate: Long? = null,
 )

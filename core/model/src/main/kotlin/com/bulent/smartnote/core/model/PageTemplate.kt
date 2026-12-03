@@ -32,6 +32,10 @@ data class PageTemplate(
     val builtIn: Boolean = false,
     val backgroundRef: String? = null,
 ) {
+    /** Günlük/haftalık plan şablonu mu? Plan tarihi yalnız bunlarda saklanır. */
+    val isPlanner: Boolean
+        get() = kind == TemplateKind.DAILY_PLANNER || kind == TemplateKind.WEEKLY_PLANNER
+
     init {
         require(id.isNotBlank()) { "Şablon kimliği boş olamaz" }
         require(widthPx > 0 && heightPx > 0) { "Şablon boyutu pozitif olmalı: ${widthPx}x$heightPx" }

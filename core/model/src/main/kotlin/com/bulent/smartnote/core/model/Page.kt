@@ -19,6 +19,8 @@ data class Page(
     val typedText: String? = null,
     /** İçe aktarılan PDF/görsel sayfasının uygulama içi dosya yolu. */
     val backgroundRef: String? = null,
+    /** Günlük/haftalık planın tarih çapası; plana geçiş anında tabletten alınır (v6). */
+    val plannerDate: Long? = null,
 ) {
     init {
         require(position >= 0) { "Sayfa sırası negatif olamaz: $position" }
