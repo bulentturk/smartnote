@@ -125,7 +125,7 @@ private fun SettingsScreenContent(
 
     val createBackupLauncher = rememberLauncherForActivityResult(
         // Tanınmayan özel MIME, dosya seçicinin .smartnote adına .zip eklemesini önler.
-        contract = ActivityResultContracts.CreateDocument("application/x-smartnote"),
+        contract = ActivityResultContracts.CreateDocument(BACKUP_MIME_TYPE),
     ) { uri -> uri?.let(backup::createBackup) }
     val openBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -243,7 +243,7 @@ private fun SettingsScreenContent(
                 Button(
                     onClick = {
                         val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.ROOT).format(Date())
-                        createBackupLauncher.launch("smartnote-$stamp.smartnote")
+                        createBackupLauncher.launch(backupFileName(stamp))
                     },
                     enabled = !backupState.busy,
                     modifier = Modifier.testTag(BACKUP_CREATE_TAG),
@@ -434,6 +434,10 @@ private fun Context.findComponentActivity(): ComponentActivity? {
 }
 
 const val TAG = "screen-settings"
+const val BACKUP_MIME_TYPE = "application/x-smartnote"
+
+fun backupFileName(stamp: String): String = "smartnote-$stamp.smartnote"
+
 const val RECOGNITION_MODELS_TAG = "settings-recognition-models"
 const val RECOGNITION_MODEL_MESSAGE_TAG = "settings-recognition-message"
 const val MODEL_ROW_TAG_PREFIX = "model-row-"
