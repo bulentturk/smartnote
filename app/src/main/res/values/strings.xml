@@ -27,6 +27,8 @@
     <string name="template_cornell">Cornell</string>
     <string name="template_engineering">Mühendislik</string>
     <string name="template_isometric">İzometrik</string>
+    <string name="template_daily_planner">Günlük plan</string>
+    <string name="template_weekly_planner">Haftalık plan</string>
     <string name="action_create">Oluştur</string>
     <string name="action_save">Kaydet</string>
     <string name="action_cancel">İptal</string>

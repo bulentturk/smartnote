@@ -7,8 +7,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.bulent.smartnote.core.model.PageTemplate
@@ -105,6 +107,55 @@ fun PageTemplateBackground(
                         1.dp.toPx(),
                     )
                     x += spacing
+                }
+            }
+
+            TemplateKind.DAILY_PLANNER -> {
+                val header = size.height * 0.13f
+                val titleLine = size.height * 0.07f
+                val bottom = size.height * 0.92f
+                val timeX = size.width * 0.18f
+                val taskX = size.width * 0.9f
+                val rows = 13
+                val rowHeight = (bottom - header) / rows
+                val box = 10.dp.toPx()
+
+                drawLine(markerColor, Offset(0f, titleLine), Offset(size.width, titleLine), 1.dp.toPx())
+                drawLine(markerColor, Offset(0f, header), Offset(size.width, header), 1.5.dp.toPx())
+                drawLine(markerColor, Offset(timeX, header), Offset(timeX, bottom), 1.5.dp.toPx())
+                for (index in 0..rows) {
+                    val y = header + rowHeight * index
+                    drawLine(lineColor, Offset(timeX, y), Offset(size.width, y), 1.dp.toPx())
+                }
+                for (index in 0 until rows) {
+                    val y = header + rowHeight * (index + 0.5f)
+                    drawRect(
+                        color = lineColor,
+                        topLeft = Offset(taskX, y - box / 2f),
+                        size = Size(box, box),
+                        style = Stroke(width = 1.5.dp.toPx()),
+                    )
+                }
+            }
+
+            TemplateKind.WEEKLY_PLANNER -> {
+                val header = size.height * 0.14f
+                val bodyTop = size.height * 0.22f
+                val bottom = size.height * 0.92f
+                val columns = 7
+                val columnWidth = size.width / columns
+                val rows = 9
+                val rowHeight = (bottom - bodyTop) / rows
+
+                drawLine(markerColor, Offset(0f, header), Offset(size.width, header), 1.5.dp.toPx())
+                drawLine(markerColor, Offset(0f, bodyTop), Offset(size.width, bodyTop), 1.5.dp.toPx())
+                for (column in 0..columns) {
+                    val x = columnWidth * column
+                    drawLine(markerColor, Offset(x, header), Offset(x, bottom), 1.5.dp.toPx())
+                }
+                for (row in 0..rows) {
+                    val y = bodyTop + rowHeight * row
+                    drawLine(lineColor, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
                 }
             }
         }

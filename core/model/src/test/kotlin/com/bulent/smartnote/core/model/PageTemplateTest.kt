@@ -12,7 +12,7 @@ class PageTemplateTest {
     fun yerlesikSablonlarBenzersizKimlikVeTurTasir() {
         val templates = PageTemplate.builtIns
 
-        assertEquals(7, templates.size)
+        assertEquals(9, templates.size)
         assertEquals(templates.size, templates.map { it.id }.toSet().size)
         assertEquals(templates.size, templates.map { it.kind }.toSet().size)
         assertTrue(templates.all { it.builtIn })
@@ -23,6 +23,8 @@ class PageTemplateTest {
     fun sablonKimlikleBulunur() {
         assertEquals(PageTemplate.Grid, PageTemplate.fromId("grid-a4"))
         assertEquals(PageTemplate.Cornell, PageTemplate.fromId(PageTemplate.Cornell.id))
+        assertEquals(PageTemplate.DailyPlanner, PageTemplate.fromId("daily-planner-a4"))
+        assertEquals(PageTemplate.WeeklyPlanner, PageTemplate.fromId("weekly-planner-a4"))
         assertNull(PageTemplate.fromId("bilinmeyen-sablon"))
     }
 

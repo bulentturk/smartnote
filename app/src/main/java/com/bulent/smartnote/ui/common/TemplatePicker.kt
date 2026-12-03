@@ -50,6 +50,8 @@ private fun templateLabel(kind: TemplateKind): String = stringResource(
         TemplateKind.CORNELL -> R.string.template_cornell
         TemplateKind.ENGINEERING -> R.string.template_engineering
         TemplateKind.ISOMETRIC -> R.string.template_isometric
+        TemplateKind.DAILY_PLANNER -> R.string.template_daily_planner
+        TemplateKind.WEEKLY_PLANNER -> R.string.template_weekly_planner
     },
 )
 

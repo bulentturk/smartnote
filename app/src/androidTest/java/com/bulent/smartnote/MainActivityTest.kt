@@ -295,6 +295,32 @@ class MainActivityTest {
     }
 
     @Test
+    fun gunlukVeHaftalikPlanSablonlariCizilir() {
+        composeRule.onNodeWithContentDescription("Yeni defter").performClick()
+        composeRule.onNodeWithTag("$TEMPLATE_CHIP_TAG_PREFIX-daily-planner")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithTag(FIELD_TITLE_TAG).performTextInput("Planlar")
+        composeRule.onNodeWithText("Oluştur").performClick()
+        waitForText("Planlar")
+
+        openEditor("Planlar")
+        composeRule.onNodeWithTag("$TEMPLATE_TAG_PREFIX-daily-planner").assertIsDisplayed()
+
+        composeRule.onNodeWithTag(TEMPLATE_ACTION_TAG).performClick()
+        composeRule.onNodeWithTag("$TEMPLATE_CHIP_TAG_PREFIX-weekly-planner")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithTag(TEMPLATE_CHANGE_CONFIRM_TAG).performClick()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("$TEMPLATE_TAG_PREFIX-weekly-planner")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("$TEMPLATE_TAG_PREFIX-weekly-planner").assertIsDisplayed()
+    }
+
+    @Test
     fun bosBasliklaDefterOlusturulamaz() {
         composeRule.onNodeWithContentDescription("Yeni defter").performClick()
 

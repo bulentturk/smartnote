@@ -27,6 +27,8 @@
     <string name="template_cornell">Cornell</string>
     <string name="template_engineering">Engineering</string>
     <string name="template_isometric">Isometric</string>
+    <string name="template_daily_planner">Daily plan</string>
+    <string name="template_weekly_planner">Weekly plan</string>
     <string name="action_create">Create</string>
     <string name="action_save">Save</string>
     <string name="action_cancel">Cancel</string>

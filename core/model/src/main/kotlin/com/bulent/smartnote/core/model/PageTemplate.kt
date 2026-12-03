@@ -9,6 +9,8 @@ enum class TemplateKind(val storageKey: String) {
     CORNELL("cornell"),
     ENGINEERING("engineering"),
     ISOMETRIC("isometric"),
+    DAILY_PLANNER("daily-planner"),
+    WEEKLY_PLANNER("weekly-planner"),
     ;
 
     companion object {
@@ -85,6 +87,18 @@ data class PageTemplate(
             kind = TemplateKind.ISOMETRIC,
         )
 
+        val DailyPlanner: PageTemplate = builtIn(
+            id = "daily-planner-a4",
+            name = "Günlük plan",
+            kind = TemplateKind.DAILY_PLANNER,
+        )
+
+        val WeeklyPlanner: PageTemplate = builtIn(
+            id = "weekly-planner-a4",
+            name = "Haftalık plan",
+            kind = TemplateKind.WEEKLY_PLANNER,
+        )
+
         /** Kütüphane seçicide gösterilen yerleşik şablonlar. */
         val builtIns: List<PageTemplate> = listOf(
             Blank,
@@ -94,6 +108,8 @@ data class PageTemplate(
             Cornell,
             Engineering,
             Isometric,
+            DailyPlanner,
+            WeeklyPlanner,
         )
 
         fun fromId(id: String): PageTemplate? = builtIns.firstOrNull { it.id == id }
