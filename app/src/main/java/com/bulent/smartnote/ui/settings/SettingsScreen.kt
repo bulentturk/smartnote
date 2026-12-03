@@ -124,7 +124,8 @@ private fun SettingsScreenContent(
     var pendingRestoreUri by rememberSaveable { mutableStateOf<String?>(null) }
 
     val createBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/zip"),
+        // Tanınmayan özel MIME, dosya seçicinin .smartnote adına .zip eklemesini önler.
+        contract = ActivityResultContracts.CreateDocument("application/x-smartnote"),
     ) { uri -> uri?.let(backup::createBackup) }
     val openBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
