@@ -19,6 +19,14 @@
     <string name="action_new_notebook">New notebook</string>
     <string name="dialog_new_notebook_title">New notebook</string>
     <string name="field_notebook_title">Notebook name</string>
+    <string name="field_page_template">Page template</string>
+    <string name="template_blank">Blank</string>
+    <string name="template_ruled">Ruled</string>
+    <string name="template_grid">Grid</string>
+    <string name="template_dot">Dot</string>
+    <string name="template_cornell">Cornell</string>
+    <string name="template_engineering">Engineering</string>
+    <string name="template_isometric">Isometric</string>
     <string name="action_create">Create</string>
     <string name="action_save">Save</string>
     <string name="action_cancel">Cancel</string>

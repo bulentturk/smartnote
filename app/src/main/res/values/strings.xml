@@ -19,6 +19,14 @@
     <string name="action_new_notebook">Yeni defter</string>
     <string name="dialog_new_notebook_title">Yeni defter</string>
     <string name="field_notebook_title">Defter adı</string>
+    <string name="field_page_template">Sayfa şablonu</string>
+    <string name="template_blank">Boş</string>
+    <string name="template_ruled">Çizgili</string>
+    <string name="template_grid">Kareli</string>
+    <string name="template_dot">Noktalı</string>
+    <string name="template_cornell">Cornell</string>
+    <string name="template_engineering">Mühendislik</string>
+    <string name="template_isometric">İzometrik</string>
     <string name="action_create">Oluştur</string>
     <string name="action_save">Kaydet</string>
     <string name="action_cancel">İptal</string>

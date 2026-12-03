@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bulent.smartnote.core.model.NotebookId
+import com.bulent.smartnote.core.model.PageTemplate
 import com.bulent.smartnote.document.CreateNotebookUseCase
 import com.bulent.smartnote.document.NotebookRepository
 import com.bulent.smartnote.document.NotebookSummary
@@ -51,9 +52,14 @@ class LibraryViewModel(
         }
     }
 
-    fun onCreateNotebook(title: String) {
+    fun onCreateNotebook(
+        title: String,
+        template: PageTemplate = PageTemplate.Blank,
+    ) {
         viewModelScope.launch {
-            withContext(Dispatchers.IO) { createNotebook(title) }
+            withContext(Dispatchers.IO) {
+                createNotebook(title = title, template = template)
+            }
             refresh()
         }
     }

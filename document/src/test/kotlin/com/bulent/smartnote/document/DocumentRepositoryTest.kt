@@ -28,8 +28,11 @@ class DocumentRepositoryTest {
     private val notebooks = NotebookRepository(notebookDao, pageDao)
     private val pages = PageRepository(pageDao, layerDao)
 
-    private fun createNotebook(title: String = "Fizik", now: Long = 100L) =
-        CreateNotebookUseCase(notebooks, pages)(title = title, now = now)
+    private fun createNotebook(
+        title: String = "Fizik",
+        template: PageTemplate = PageTemplate.Blank,
+        now: Long = 100L,
+    ) = CreateNotebookUseCase(notebooks, pages)(title = title, template = template, now = now)
 
     @Test
     fun defterOlusturuluncaIlkSayfaVeKatmanEklenir() {
@@ -43,6 +46,16 @@ class DocumentRepositoryTest {
         assertEquals(0, storedPages.single().position)
         assertEquals(PageTemplate.Blank.id, storedPages.single().templateId)
         assertEquals(1, layerDao.rows.size)
+    }
+
+    @Test
+    fun defterSecilenSablonlaOlusturulur() {
+        val summary = createNotebook(title = "Cornell", template = PageTemplate.Cornell)
+
+        val page = pages.listByNotebook(summary.notebook.id).single()
+        assertEquals(PageTemplate.Cornell.id, page.templateId)
+        assertEquals(PageTemplate.Cornell.widthPx, page.widthPx)
+        assertEquals(PageTemplate.Cornell.heightPx, page.heightPx)
     }
 
     @Test

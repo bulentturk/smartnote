@@ -1,6 +1,6 @@
 package com.bulent.smartnote.core.model
 
-/** Şablon türü. Faz 1'de yalnız çizim zemini üretilir; karmaşık şablonlar Faz 2. */
+/** Şablon türü; zemin çizimi [TemplateKind] üzerinden yapılır (Faz 2). */
 enum class TemplateKind(val storageKey: String) {
     BLANK("blank"),
     RULED("ruled"),
@@ -44,6 +44,64 @@ data class PageTemplate(
             id = "blank-a4",
             name = "Boş",
             kind = TemplateKind.BLANK,
+            widthPx = DEFAULT_WIDTH_PX,
+            heightPx = DEFAULT_HEIGHT_PX,
+            builtIn = true,
+        )
+
+        val Ruled: PageTemplate = builtIn(
+            id = "ruled-a4",
+            name = "Çizgili",
+            kind = TemplateKind.RULED,
+        )
+
+        val Grid: PageTemplate = builtIn(
+            id = "grid-a4",
+            name = "Kareli",
+            kind = TemplateKind.GRID,
+        )
+
+        val Dot: PageTemplate = builtIn(
+            id = "dot-a4",
+            name = "Noktalı",
+            kind = TemplateKind.DOT,
+        )
+
+        val Cornell: PageTemplate = builtIn(
+            id = "cornell-a4",
+            name = "Cornell",
+            kind = TemplateKind.CORNELL,
+        )
+
+        val Engineering: PageTemplate = builtIn(
+            id = "engineering-a4",
+            name = "Mühendislik",
+            kind = TemplateKind.ENGINEERING,
+        )
+
+        val Isometric: PageTemplate = builtIn(
+            id = "isometric-a4",
+            name = "İzometrik",
+            kind = TemplateKind.ISOMETRIC,
+        )
+
+        /** Kütüphane seçicide gösterilen yerleşik şablonlar. */
+        val builtIns: List<PageTemplate> = listOf(
+            Blank,
+            Ruled,
+            Grid,
+            Dot,
+            Cornell,
+            Engineering,
+            Isometric,
+        )
+
+        fun fromId(id: String): PageTemplate? = builtIns.firstOrNull { it.id == id }
+
+        private fun builtIn(id: String, name: String, kind: TemplateKind) = PageTemplate(
+            id = id,
+            name = name,
+            kind = kind,
             widthPx = DEFAULT_WIDTH_PX,
             heightPx = DEFAULT_HEIGHT_PX,
             builtIn = true,

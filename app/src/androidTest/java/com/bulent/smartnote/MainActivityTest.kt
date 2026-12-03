@@ -30,8 +30,10 @@ import com.bulent.smartnote.ui.editor.HIGHLIGHT_TAG
 import com.bulent.smartnote.ui.editor.INK_SURFACE_TAG
 import com.bulent.smartnote.ui.editor.RECOGNIZED_TEXT_TAG
 import com.bulent.smartnote.ui.editor.RECOGNIZE_TAG
+import com.bulent.smartnote.ui.editor.TEMPLATE_TAG_PREFIX
 import com.bulent.smartnote.ui.editor.UNDO_TAG
 import com.bulent.smartnote.ui.library.FIELD_TITLE_TAG
+import com.bulent.smartnote.ui.library.TEMPLATE_CHIP_TAG_PREFIX
 import com.bulent.smartnote.ui.library.PDF_ACTION_TAG
 import com.bulent.smartnote.ui.library.TAG as LIBRARY_TAG
 import com.bulent.smartnote.ui.pdf.TAG as PDF_TAG
@@ -226,6 +228,21 @@ class MainActivityTest {
         composeRule.onNodeWithText("Fizik Notları").assertIsDisplayed()
         composeRule.onNodeWithText("1 sayfa").assertIsDisplayed()
         composeRule.onNodeWithText("Henüz defter yok", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun secilenSablonIlkSayfayaUygulanir() {
+        composeRule.onNodeWithContentDescription("Yeni defter").performClick()
+        composeRule.onNodeWithTag("$TEMPLATE_CHIP_TAG_PREFIX-cornell")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithTag(FIELD_TITLE_TAG).performTextInput("Cornell Notları")
+        composeRule.onNodeWithText("Oluştur").performClick()
+        waitForText("Cornell Notları")
+
+        openEditor("Cornell Notları")
+
+        composeRule.onNodeWithTag("$TEMPLATE_TAG_PREFIX-cornell").assertIsDisplayed()
     }
 
     @Test

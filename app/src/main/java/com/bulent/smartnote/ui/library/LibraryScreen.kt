@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -23,9 +26,11 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -55,6 +60,8 @@ import com.bulent.smartnote.core.ui.component.EmptyState
 import com.bulent.smartnote.core.ui.component.NotebookCard
 import com.bulent.smartnote.core.ui.component.SmartnoteTopBar
 import com.bulent.smartnote.core.model.NotebookId
+import com.bulent.smartnote.core.model.PageTemplate
+import com.bulent.smartnote.core.model.TemplateKind
 import com.bulent.smartnote.document.NotebookSummary
 
 /**
@@ -248,9 +255,9 @@ private fun LibraryScreenContent(
     if (showNewNotebookDialog) {
         NewNotebookDialog(
             onDismiss = { showNewNotebookDialog = false },
-            onConfirm = { title ->
+            onConfirm = { title, template ->
                 showNewNotebookDialog = false
-                viewModel.onCreateNotebook(title)
+                viewModel.onCreateNotebook(title, template)
             },
         )
     }
@@ -284,25 +291,51 @@ private fun NotebookItem(
 @Composable
 private fun NewNotebookDialog(
     onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
+    onConfirm: (String, PageTemplate) -> Unit,
 ) {
     var title by rememberSaveable { mutableStateOf("") }
+    var templateId by rememberSaveable { mutableStateOf(PageTemplate.Blank.id) }
+    val selectedTemplate = PageTemplate.fromId(templateId) ?: PageTemplate.Blank
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_new_notebook_title)) },
         text = {
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it },
-                singleLine = true,
-                label = { Text(stringResource(R.string.field_notebook_title)) },
-                modifier = Modifier.testTag(FIELD_TITLE_TAG),
-            )
+            Column {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.field_notebook_title)) },
+                    modifier = Modifier.testTag(FIELD_TITLE_TAG),
+                )
+                Text(
+                    text = stringResource(R.string.field_page_template),
+                    modifier = Modifier.padding(top = 16.dp),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Row(
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    PageTemplate.builtIns.forEach { template ->
+                        FilterChip(
+                            selected = template.id == selectedTemplate.id,
+                            onClick = { templateId = template.id },
+                            label = { Text(templateLabel(template.kind)) },
+                            modifier = Modifier.testTag(
+                                "$TEMPLATE_CHIP_TAG_PREFIX-${template.kind.storageKey}",
+                            ),
+                        )
+                    }
+                }
+            }
         },
         confirmButton = {
             TextButton(
-                onClick = { onConfirm(title) },
+                onClick = { onConfirm(title, selectedTemplate) },
                 enabled = title.isNotBlank(),
             ) {
                 Text(stringResource(R.string.action_create))
@@ -321,6 +354,20 @@ const val FIELD_TITLE_TAG = "field-notebook-title"
 const val PDF_ACTION_TAG = "action-pdf"
 const val QUICK_NOTE_ACTION_TAG = "action-quick-note"
 const val IMPORT_ACTION_TAG = "action-import"
+const val TEMPLATE_CHIP_TAG_PREFIX = "template-chip"
+
+@Composable
+private fun templateLabel(kind: TemplateKind): String = stringResource(
+    when (kind) {
+        TemplateKind.BLANK -> R.string.template_blank
+        TemplateKind.RULED -> R.string.template_ruled
+        TemplateKind.GRID -> R.string.template_grid
+        TemplateKind.DOT -> R.string.template_dot
+        TemplateKind.CORNELL -> R.string.template_cornell
+        TemplateKind.ENGINEERING -> R.string.template_engineering
+        TemplateKind.ISOMETRIC -> R.string.template_isometric
+    },
+)
 
 private fun Context.findComponentActivity(): ComponentActivity? {
     var current: Context? = this

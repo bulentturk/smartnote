@@ -6,6 +6,7 @@ import com.bulent.smartnote.core.model.Bounds
 import com.bulent.smartnote.core.model.LayerId
 import com.bulent.smartnote.core.model.NotebookId
 import com.bulent.smartnote.core.model.PageId
+import com.bulent.smartnote.core.model.PageTemplate
 import com.bulent.smartnote.core.model.Stroke
 import com.bulent.smartnote.document.NotebookRepository
 import com.bulent.smartnote.document.PageRepository
@@ -42,6 +43,7 @@ data class EditorUiState(
     val notebookTitle: String = "",
     val pageId: PageId? = null,
     val layerId: LayerId? = null,
+    val templateId: String = PageTemplate.Blank.id,
     val typedText: String? = null,
     val backgroundRef: String? = null,
     val strokes: List<Stroke> = emptyList(),
@@ -105,6 +107,7 @@ class EditorViewModel(
                     title = notebook?.title.orEmpty(),
                     pageId = page.id,
                     layerId = layer.id,
+                    templateId = page.templateId,
                     typedText = page.typedText,
                     backgroundRef = page.backgroundRef,
                     strokes = inkRepository.listByPage(page.id),
@@ -119,6 +122,7 @@ class EditorViewModel(
                 notebookTitle = opened.title,
                 pageId = opened.pageId,
                 layerId = opened.layerId,
+                templateId = opened.templateId,
                 typedText = opened.typedText,
                 backgroundRef = opened.backgroundRef,
                 strokes = opened.strokes,
@@ -261,6 +265,7 @@ class EditorViewModel(
         val title: String,
         val pageId: PageId,
         val layerId: LayerId,
+        val templateId: String,
         val typedText: String?,
         val backgroundRef: String?,
         val strokes: List<Stroke>,

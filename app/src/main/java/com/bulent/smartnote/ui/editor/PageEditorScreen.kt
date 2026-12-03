@@ -99,6 +99,12 @@ fun PageEditorScreen(
             if (state.loading || pageId == null || layerId == null) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
             } else {
+                if (state.backgroundRef == null) {
+                    PageTemplateBackground(
+                        templateId = state.templateId,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
                 val background by produceState<ImageBitmap?>(null, state.backgroundRef) {
                     value = state.backgroundRef?.let { path ->
                         withContext(Dispatchers.IO) {
@@ -123,6 +129,7 @@ fun PageEditorScreen(
                     strokes = state.strokes,
                     nextZ = state.nextZ,
                     onStrokeFinished = viewModel::onStrokeFinished,
+                    backgroundColor = Color.Transparent,
                     modifier = Modifier
                         .fillMaxSize()
                         .testTag(INK_SURFACE_TAG),
