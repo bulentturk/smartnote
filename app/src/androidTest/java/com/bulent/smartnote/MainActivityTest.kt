@@ -49,6 +49,7 @@ import com.bulent.smartnote.ui.settings.BACKUP_RESTORE_TAG
 import com.bulent.smartnote.ui.settings.RECOGNITION_MODELS_TAG
 import com.bulent.smartnote.ui.settings.TAG as SETTINGS_TAG
 import com.bulent.smartnote.ui.trash.TAG as TRASH_TAG
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -318,6 +319,21 @@ class MainActivityTest {
                 .fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("$TEMPLATE_TAG_PREFIX-weekly-planner").assertIsDisplayed()
+    }
+
+    @Test
+    fun planTarihiTabletSaatindenGelir() {
+        composeRule.onNodeWithContentDescription("Yeni defter").performClick()
+        composeRule.onNodeWithTag("$TEMPLATE_CHIP_TAG_PREFIX-daily-planner")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithTag(FIELD_TITLE_TAG).performTextInput("Tarihli plan")
+        composeRule.onNodeWithText("Oluştur").performClick()
+        waitForText("Tarihli plan")
+        openEditor("Tarihli plan")
+
+        val today = LocalDate.now()
+        composeRule.onNodeWithContentDescription("plan:$today", substring = true).assertExists()
     }
 
     @Test

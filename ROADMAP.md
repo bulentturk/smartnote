@@ -46,7 +46,7 @@ Adım adım plan, dosya sırası ve bitti kriterleri: [docs/PHASE1-PLAN.md](docs
 
 - [ ] Gelişmiş PDF düzenleme (metin/görsel değiştirme — SDK kararına bağlı, ADR gerekir)
 - [ ] Aranabilir PDF katmanı ve açıklamaların kalıcı/geri alınabilir dışa aktarımı
-- [x] Şablon kütüphanesi (Cornell, teknik, planlama, izometrik, milimetrik) — 9 yerleşik şablon; yeni defterde seçim, düzenleyicide sayfa ekleme, mevcut sayfada değiştirme ve zemin çizimi tamam
+- [x] Şablon kütüphanesi (Cornell, teknik, planlama, izometrik, milimetrik) — 9 yerleşik şablon; yeni defterde seçim, düzenleyicide sayfa ekleme, mevcut sayfada değiştirme, zemin çizimi ve tablet saatinden otomatik tarih/gün/saat etiketleri tamam
 - [ ] Çoklu sekme ve bölünmüş ekran çalışma modu
 - [ ] Programatik özel fırçalar gerekirse Ink 1.1.x geçişi (ADR-0002)
 - [ ] Akıllı şekiller (elle çizileni geometrik nesneye dönüştürme)

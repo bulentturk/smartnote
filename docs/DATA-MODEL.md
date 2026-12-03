@@ -38,6 +38,8 @@ CREATE TABLE page (
   background_ref TEXT                   -- içe aktarılan PDF/görsel zemini, uygulama dosyası (v5)
 );
 CREATE INDEX idx_page_notebook ON page(notebook_id, position);
+-- Günlük/haftalık plan tarih, gün ve saat etiketleri ayrıca saklanmaz; sayfanın `created_at`
+-- değeri cihazın saat dilimi ve diline göre yerelleştirilerek gösterilir.
 
 CREATE TABLE layer (
   id          TEXT PRIMARY KEY,
