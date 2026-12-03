@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.bulent.smartnote.core.model.Bounds
 import com.bulent.smartnote.core.model.LayerId
 import com.bulent.smartnote.core.model.NotebookId
+import com.bulent.smartnote.core.model.Page
 import com.bulent.smartnote.core.model.PageId
 import com.bulent.smartnote.core.model.PageTemplate
 import com.bulent.smartnote.core.model.Stroke
@@ -49,6 +50,7 @@ data class EditorUiState(
     val strokes: List<Stroke> = emptyList(),
     val nextZ: Int = 0,
     val recognizing: Boolean = false,
+    val addingPage: Boolean = false,
     /** Sayfada saklanan en son tanıma sonucu (uygulama yeniden açılınca da görünür). */
     val recognizedText: String? = null,
     val recognitionError: RecognitionError? = null,
@@ -96,41 +98,70 @@ class EditorViewModel(
     private fun openPage() {
         viewModelScope.launch {
             val opened = withContext(Dispatchers.IO) {
-                val notebook = notebooks.find(notebookId)
                 val requested = initialPageId
                     ?.let { id -> pages.find(id)?.takeIf { it.notebookId == notebookId } }
                 val page = requested
                     ?: pages.listByNotebook(notebookId).firstOrNull()
                     ?: pages.createPage(notebookId)
-                val layer = pages.defaultLayer(page.id)
-                OpenedPage(
-                    title = notebook?.title.orEmpty(),
-                    pageId = page.id,
-                    layerId = layer.id,
-                    templateId = page.templateId,
-                    typedText = page.typedText,
-                    backgroundRef = page.backgroundRef,
-                    strokes = inkRepository.listByPage(page.id),
-                    nextZ = inkRepository.nextZ(page.id),
-                    recognizedText = recognitions.latest(page.id)?.text,
-                )
+                loadPage(page)
             }
-            pageId = opened.pageId
-            layerId = opened.layerId
-            _state.value = EditorUiState(
-                loading = false,
-                notebookTitle = opened.title,
-                pageId = opened.pageId,
-                layerId = opened.layerId,
-                templateId = opened.templateId,
-                typedText = opened.typedText,
-                backgroundRef = opened.backgroundRef,
-                strokes = opened.strokes,
-                nextZ = opened.nextZ,
-                recognizedText = opened.recognizedText,
-                highlight = initialHighlight,
-            )
+            showPage(opened, initialHighlight)
         }
+    }
+
+    /**
+     * Mevcut defterin sonuna seçilen şablonla sayfa ekler ve o sayfaya geçer. Sayfa oluşturma
+     * başarısızsa mevcut sayfa korunur; arayüzde hata iddiası üretilmez.
+     */
+    fun addPage(template: PageTemplate) {
+        if (_state.value.addingPage) return
+        _state.update { it.copy(addingPage = true) }
+        viewModelScope.launch {
+            val opened = runCatching {
+                withContext(Dispatchers.IO) {
+                    val page = pages.createPage(notebookId = notebookId, template = template)
+                    loadPage(page)
+                }
+            }.getOrNull()
+            if (opened != null) {
+                showPage(opened, highlight = null)
+            } else {
+                _state.update { it.copy(addingPage = false) }
+            }
+        }
+    }
+
+    private suspend fun loadPage(page: Page): OpenedPage {
+        val layer = pages.defaultLayer(page.id)
+        return OpenedPage(
+            title = notebooks.find(notebookId)?.title.orEmpty(),
+            pageId = page.id,
+            layerId = layer.id,
+            templateId = page.templateId,
+            typedText = page.typedText,
+            backgroundRef = page.backgroundRef,
+            strokes = inkRepository.listByPage(page.id),
+            nextZ = inkRepository.nextZ(page.id),
+            recognizedText = recognitions.latest(page.id)?.text,
+        )
+    }
+
+    private fun showPage(opened: OpenedPage, highlight: Bounds?) {
+        pageId = opened.pageId
+        layerId = opened.layerId
+        _state.value = EditorUiState(
+            loading = false,
+            notebookTitle = opened.title,
+            pageId = opened.pageId,
+            layerId = opened.layerId,
+            templateId = opened.templateId,
+            typedText = opened.typedText,
+            backgroundRef = opened.backgroundRef,
+            strokes = opened.strokes,
+            nextZ = opened.nextZ,
+            recognizedText = opened.recognizedText,
+            highlight = highlight,
+        )
     }
 
     /** Kalem kalkınca üretilen vektörel çizim kalıcı olarak yazılır. */

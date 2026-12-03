@@ -26,6 +26,9 @@ import com.bulent.smartnote.data.AppSettings
 import com.bulent.smartnote.data.DatabaseProvider
 import com.bulent.smartnote.data.RecognitionProvider
 import com.bulent.smartnote.recognition.FakeRecognizer
+import com.bulent.smartnote.ui.common.TEMPLATE_CHIP_TAG_PREFIX
+import com.bulent.smartnote.ui.editor.ADD_PAGE_CONFIRM_TAG
+import com.bulent.smartnote.ui.editor.ADD_PAGE_TAG
 import com.bulent.smartnote.ui.editor.HIGHLIGHT_TAG
 import com.bulent.smartnote.ui.editor.INK_SURFACE_TAG
 import com.bulent.smartnote.ui.editor.RECOGNIZED_TEXT_TAG
@@ -33,7 +36,6 @@ import com.bulent.smartnote.ui.editor.RECOGNIZE_TAG
 import com.bulent.smartnote.ui.editor.TEMPLATE_TAG_PREFIX
 import com.bulent.smartnote.ui.editor.UNDO_TAG
 import com.bulent.smartnote.ui.library.FIELD_TITLE_TAG
-import com.bulent.smartnote.ui.library.TEMPLATE_CHIP_TAG_PREFIX
 import com.bulent.smartnote.ui.library.PDF_ACTION_TAG
 import com.bulent.smartnote.ui.library.TAG as LIBRARY_TAG
 import com.bulent.smartnote.ui.pdf.TAG as PDF_TAG
@@ -243,6 +245,27 @@ class MainActivityTest {
         openEditor("Cornell Notları")
 
         composeRule.onNodeWithTag("$TEMPLATE_TAG_PREFIX-cornell").assertIsDisplayed()
+    }
+
+    @Test
+    fun mevcutDeftereSablonlaSayfaEklenir() {
+        createNotebook("Şablonlu defter")
+        openEditor("Şablonlu defter")
+
+        composeRule.onNodeWithTag(ADD_PAGE_TAG).performClick()
+        composeRule.onNodeWithTag("$TEMPLATE_CHIP_TAG_PREFIX-grid")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithTag(ADD_PAGE_CONFIRM_TAG).performClick()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("$TEMPLATE_TAG_PREFIX-grid")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("$TEMPLATE_TAG_PREFIX-grid").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Geri").performClick()
+        waitForText("2 sayfa")
     }
 
     @Test

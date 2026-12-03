@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -15,7 +16,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -33,7 +37,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bulent.smartnote.R
 import com.bulent.smartnote.core.model.BrushPreset
+import com.bulent.smartnote.core.model.PageTemplate
 import com.bulent.smartnote.core.ui.component.SmartnoteTopBar
+import com.bulent.smartnote.ui.common.TemplatePicker
 import com.bulent.smartnote.ink.InkSurface
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -52,6 +58,7 @@ fun PageEditorScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var showAddPageDialog by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier
@@ -63,6 +70,13 @@ fun PageEditorScreen(
                 onBack = onBack,
                 backContentDescription = stringResource(R.string.action_back),
                 actions = {
+                    TextButton(
+                        onClick = { showAddPageDialog = true },
+                        enabled = !state.addingPage,
+                        modifier = Modifier.testTag(ADD_PAGE_TAG),
+                    ) {
+                        Text(stringResource(R.string.action_add_page))
+                    }
                     TextButton(
                         onClick = { viewModel.recognize() },
                         enabled = state.strokes.isNotEmpty() && !state.recognizing,
@@ -231,6 +245,56 @@ fun PageEditorScreen(
             }
         }
     }
+
+    if (showAddPageDialog) {
+        AddPageDialog(
+            onDismiss = { showAddPageDialog = false },
+            onConfirm = { template ->
+                showAddPageDialog = false
+                viewModel.addPage(template)
+            },
+        )
+    }
+}
+
+@Composable
+private fun AddPageDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (PageTemplate) -> Unit,
+) {
+    var templateId by rememberSaveable { mutableStateOf(PageTemplate.Blank.id) }
+    val selected = PageTemplate.fromId(templateId) ?: PageTemplate.Blank
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dialog_add_page_title)) },
+        text = {
+            Column {
+                Text(
+                    text = stringResource(R.string.field_page_template),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                TemplatePicker(
+                    selected = selected,
+                    onSelect = { templateId = it.id },
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(selected) },
+                modifier = Modifier.testTag(ADD_PAGE_CONFIRM_TAG),
+            ) {
+                Text(stringResource(R.string.action_add_page))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
 }
 
 private fun RecognitionError.messageResource(): Int = when (this) {
@@ -243,6 +307,8 @@ const val TAG = "screen-editor"
 const val INK_SURFACE_TAG = "ink-surface"
 const val HIGHLIGHT_TAG = "search-highlight"
 const val UNDO_TAG = "action-undo"
+const val ADD_PAGE_TAG = "action-add-page"
+const val ADD_PAGE_CONFIRM_TAG = "action-add-page-confirm"
 const val RECOGNIZE_TAG = "action-recognize"
 const val RECOGNIZED_TEXT_TAG = "recognized-text"
 const val RECOGNITION_ERROR_TAG = "recognition-error"

@@ -10,14 +10,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -26,7 +23,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,8 +57,8 @@ import com.bulent.smartnote.core.ui.component.NotebookCard
 import com.bulent.smartnote.core.ui.component.SmartnoteTopBar
 import com.bulent.smartnote.core.model.NotebookId
 import com.bulent.smartnote.core.model.PageTemplate
-import com.bulent.smartnote.core.model.TemplateKind
 import com.bulent.smartnote.document.NotebookSummary
+import com.bulent.smartnote.ui.common.TemplatePicker
 
 /**
  * Kütüphane: gerçek veritabanından defter listesi. Yeni defter oluşturma, çöpe taşıma ve
@@ -314,23 +310,11 @@ private fun NewNotebookDialog(
                     modifier = Modifier.padding(top = 16.dp),
                     style = MaterialTheme.typography.labelLarge,
                 )
-                Row(
-                    modifier = Modifier
-                        .padding(top = 8.dp)
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    PageTemplate.builtIns.forEach { template ->
-                        FilterChip(
-                            selected = template.id == selectedTemplate.id,
-                            onClick = { templateId = template.id },
-                            label = { Text(templateLabel(template.kind)) },
-                            modifier = Modifier.testTag(
-                                "$TEMPLATE_CHIP_TAG_PREFIX-${template.kind.storageKey}",
-                            ),
-                        )
-                    }
-                }
+                TemplatePicker(
+                    selected = selectedTemplate,
+                    onSelect = { templateId = it.id },
+                    modifier = Modifier.padding(top = 8.dp),
+                )
             }
         },
         confirmButton = {
@@ -354,20 +338,6 @@ const val FIELD_TITLE_TAG = "field-notebook-title"
 const val PDF_ACTION_TAG = "action-pdf"
 const val QUICK_NOTE_ACTION_TAG = "action-quick-note"
 const val IMPORT_ACTION_TAG = "action-import"
-const val TEMPLATE_CHIP_TAG_PREFIX = "template-chip"
-
-@Composable
-private fun templateLabel(kind: TemplateKind): String = stringResource(
-    when (kind) {
-        TemplateKind.BLANK -> R.string.template_blank
-        TemplateKind.RULED -> R.string.template_ruled
-        TemplateKind.GRID -> R.string.template_grid
-        TemplateKind.DOT -> R.string.template_dot
-        TemplateKind.CORNELL -> R.string.template_cornell
-        TemplateKind.ENGINEERING -> R.string.template_engineering
-        TemplateKind.ISOMETRIC -> R.string.template_isometric
-    },
-)
 
 private fun Context.findComponentActivity(): ComponentActivity? {
     var current: Context? = this
