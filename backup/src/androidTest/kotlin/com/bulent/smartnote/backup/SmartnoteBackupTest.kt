@@ -140,6 +140,30 @@ class SmartnoteBackupTest {
     }
 
     @Test
+    fun planTarihiYedekleGeriYukleKorunur() {
+        val page = requireNotNull(db.pageDao().findById(PAGE_ID))
+        val planTemplateId = "daily-planner-a4"
+        // Plan tarihi sayfa oluşturulduktan bir gün sonrası; paketle aynen dönmeli.
+        val planDate = page.createdAt + 86_400_000L
+        db.pageDao().update(
+            page.copy(
+                templateId = planTemplateId,
+                plannerDate = planDate,
+            ),
+        )
+
+        val packageBytes = ByteArrayOutputStream().also { backup.writeTo(it) }.toByteArray()
+        db.clearAllTables()
+        assertEquals(0, db.pageDao().listByNotebook(NOTEBOOK_ID).size)
+
+        backup.restoreFrom(ByteArrayInputStream(packageBytes))
+
+        val restored = db.pageDao().findById(PAGE_ID)!!
+        assertEquals(planTemplateId, restored.templateId)
+        assertEquals(planDate, restored.plannerDate)
+    }
+
+    @Test
     fun geriYuklemeMevcutFazlaVeriyiKaldirir() {
         val packageBytes = ByteArrayOutputStream().also { backup.writeTo(it) }.toByteArray()
         db.notebookDao().insert(
