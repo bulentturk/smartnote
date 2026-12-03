@@ -51,6 +51,7 @@ data class EditorUiState(
     val nextZ: Int = 0,
     val recognizing: Boolean = false,
     val addingPage: Boolean = false,
+    val changingTemplate: Boolean = false,
     /** Sayfada saklanan en son tanıma sonucu (uygulama yeniden açılınca da görünür). */
     val recognizedText: String? = null,
     val recognitionError: RecognitionError? = null,
@@ -127,6 +128,32 @@ class EditorViewModel(
                 showPage(opened, highlight = null)
             } else {
                 _state.update { it.copy(addingPage = false) }
+            }
+        }
+    }
+
+    /**
+     * Mevcut sayfanın yerleşik şablonunu değiştirir. İçe aktarılmış zemin varsa şablon değişimi
+     * veri kaybına yol açacağından reddedilir; mürekkep ve tanıma sonucu korunur.
+     */
+    fun changeTemplate(template: PageTemplate) {
+        val id = pageId ?: return
+        val current = _state.value
+        if (current.backgroundRef != null || id != current.pageId) return
+        if (current.changingTemplate || current.templateId == template.id) return
+        _state.update { it.copy(changingTemplate = true) }
+        viewModelScope.launch {
+            val opened = runCatching {
+                withContext(Dispatchers.IO) {
+                    pages.updateTemplate(id = id, template = template)?.let { page ->
+                        loadPage(page)
+                    }
+                }
+            }.getOrNull()
+            if (opened != null) {
+                showPage(opened, highlight = null)
+            } else {
+                _state.update { it.copy(changingTemplate = false) }
             }
         }
     }

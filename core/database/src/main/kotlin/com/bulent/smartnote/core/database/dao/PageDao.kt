@@ -33,6 +33,18 @@ interface PageDao {
     @Query("UPDATE `page` SET `position` = :position, `updated_at` = :timestamp WHERE `id` = :id")
     fun updatePosition(id: PageId, position: Int, timestamp: Long)
 
+    @Query(
+        "UPDATE `page` SET `template_id` = :templateId, `width_px` = :widthPx, " +
+            "`height_px` = :heightPx, `updated_at` = :timestamp WHERE `id` = :id",
+    )
+    fun updateTemplate(
+        id: PageId,
+        templateId: String,
+        widthPx: Int,
+        heightPx: Int,
+        timestamp: Long,
+    ): Int
+
     @Query("DELETE FROM `page` WHERE `id` = :id")
     fun deleteById(id: PageId)
 }

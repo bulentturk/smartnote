@@ -76,6 +76,34 @@ class PageRepository(
         }
     }
 
+    /**
+     * Yerleşik şablonu değiştirir. İçe aktarılmış zeminin boyutu ve görseli şablona bağlı
+     * olmadığından bu sayfalarda değişiklik reddedilir; böylece içe aktarılan sayfa verisi kaybolmaz.
+     */
+    fun updateTemplate(
+        id: PageId,
+        template: PageTemplate,
+        now: Long = System.currentTimeMillis(),
+    ): Page? {
+        val page = pageDao.findById(id)?.toModel() ?: return null
+        require(page.backgroundRef == null) {
+            "İçe aktarılmış zeminin şablonu değiştirilemez"
+        }
+        pageDao.updateTemplate(
+            id = id,
+            templateId = template.id,
+            widthPx = template.widthPx,
+            heightPx = template.heightPx,
+            timestamp = now,
+        )
+        return page.copy(
+            templateId = template.id,
+            widthPx = template.widthPx,
+            heightPx = template.heightPx,
+            updatedAt = now,
+        )
+    }
+
     fun deletePage(id: PageId) = pageDao.deleteById(id)
 
     fun layersOf(pageId: PageId): List<Layer> = layerDao.listByPage(pageId).map { it.toModel() }

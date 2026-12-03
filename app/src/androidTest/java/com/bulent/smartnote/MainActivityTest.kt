@@ -33,6 +33,8 @@ import com.bulent.smartnote.ui.editor.HIGHLIGHT_TAG
 import com.bulent.smartnote.ui.editor.INK_SURFACE_TAG
 import com.bulent.smartnote.ui.editor.RECOGNIZED_TEXT_TAG
 import com.bulent.smartnote.ui.editor.RECOGNIZE_TAG
+import com.bulent.smartnote.ui.editor.TEMPLATE_ACTION_TAG
+import com.bulent.smartnote.ui.editor.TEMPLATE_CHANGE_CONFIRM_TAG
 import com.bulent.smartnote.ui.editor.TEMPLATE_TAG_PREFIX
 import com.bulent.smartnote.ui.editor.UNDO_TAG
 import com.bulent.smartnote.ui.library.FIELD_TITLE_TAG
@@ -266,6 +268,30 @@ class MainActivityTest {
 
         composeRule.onNodeWithContentDescription("Geri").performClick()
         waitForText("2 sayfa")
+    }
+
+    @Test
+    fun mevcutSayfaninSablonuDegistirilirVeKalir() {
+        createNotebook("Şablon değişimi")
+        openEditor("Şablon değişimi")
+
+        composeRule.onNodeWithTag(TEMPLATE_ACTION_TAG).performClick()
+        composeRule.onNodeWithTag("$TEMPLATE_CHIP_TAG_PREFIX-cornell")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithTag(TEMPLATE_CHANGE_CONFIRM_TAG).performClick()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("$TEMPLATE_TAG_PREFIX-cornell")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("$TEMPLATE_TAG_PREFIX-cornell").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Geri").performClick()
+        waitForText("Şablon değişimi")
+        openEditor("Şablon değişimi")
+
+        composeRule.onNodeWithTag("$TEMPLATE_TAG_PREFIX-cornell").assertIsDisplayed()
     }
 
     @Test

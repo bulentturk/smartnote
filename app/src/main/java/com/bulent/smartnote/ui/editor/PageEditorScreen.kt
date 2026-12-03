@@ -59,6 +59,7 @@ fun PageEditorScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showAddPageDialog by rememberSaveable { mutableStateOf(false) }
+    var showChangeTemplateDialog by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier
@@ -72,10 +73,17 @@ fun PageEditorScreen(
                 actions = {
                     TextButton(
                         onClick = { showAddPageDialog = true },
-                        enabled = !state.addingPage,
+                        enabled = !state.addingPage && !state.changingTemplate,
                         modifier = Modifier.testTag(ADD_PAGE_TAG),
                     ) {
                         Text(stringResource(R.string.action_add_page))
+                    }
+                    TextButton(
+                        onClick = { showChangeTemplateDialog = true },
+                        enabled = !state.changingTemplate && !state.addingPage,
+                        modifier = Modifier.testTag(TEMPLATE_ACTION_TAG),
+                    ) {
+                        Text(stringResource(R.string.action_change_template))
                     }
                     TextButton(
                         onClick = { viewModel.recognize() },
@@ -255,6 +263,18 @@ fun PageEditorScreen(
             },
         )
     }
+
+    if (showChangeTemplateDialog) {
+        ChangeTemplateDialog(
+            current = PageTemplate.fromId(state.templateId) ?: PageTemplate.Blank,
+            imported = state.backgroundRef != null,
+            onDismiss = { showChangeTemplateDialog = false },
+            onConfirm = { template ->
+                showChangeTemplateDialog = false
+                viewModel.changeTemplate(template)
+            },
+        )
+    }
 }
 
 @Composable
@@ -297,6 +317,54 @@ private fun AddPageDialog(
     )
 }
 
+@Composable
+private fun ChangeTemplateDialog(
+    current: PageTemplate,
+    imported: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (PageTemplate) -> Unit,
+) {
+    var templateId by rememberSaveable(current.id) { mutableStateOf(current.id) }
+    val selected = PageTemplate.fromId(templateId) ?: current
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dialog_change_template_title)) },
+        text = {
+            Column {
+                if (imported) {
+                    Text(stringResource(R.string.template_imported_locked))
+                } else {
+                    Text(
+                        text = stringResource(R.string.field_page_template),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    TemplatePicker(
+                        selected = selected,
+                        onSelect = { templateId = it.id },
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            if (!imported) {
+                TextButton(
+                    onClick = { onConfirm(selected) },
+                    modifier = Modifier.testTag(TEMPLATE_CHANGE_CONFIRM_TAG),
+                ) {
+                    Text(stringResource(R.string.action_save))
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
 private fun RecognitionError.messageResource(): Int = when (this) {
     RecognitionError.NO_INK -> R.string.recognition_no_ink
     RecognitionError.MODEL_MISSING -> R.string.recognition_model_missing
@@ -309,6 +377,8 @@ const val HIGHLIGHT_TAG = "search-highlight"
 const val UNDO_TAG = "action-undo"
 const val ADD_PAGE_TAG = "action-add-page"
 const val ADD_PAGE_CONFIRM_TAG = "action-add-page-confirm"
+const val TEMPLATE_ACTION_TAG = "action-change-template"
+const val TEMPLATE_CHANGE_CONFIRM_TAG = "action-change-template-confirm"
 const val RECOGNIZE_TAG = "action-recognize"
 const val RECOGNIZED_TEXT_TAG = "recognized-text"
 const val RECOGNITION_ERROR_TAG = "recognition-error"

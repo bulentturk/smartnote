@@ -59,6 +59,43 @@ class DocumentRepositoryTest {
     }
 
     @Test
+    fun sayfaSablonuSonradanDegistirilebilir() {
+        val summary = createNotebook()
+        val page = pages.listByNotebook(summary.notebook.id).single()
+
+        val updated = pages.updateTemplate(
+            id = page.id,
+            template = PageTemplate.Grid,
+            now = 150L,
+        )
+
+        assertEquals(PageTemplate.Grid.id, updated?.templateId)
+        assertEquals(PageTemplate.Grid.id, pages.find(page.id)!!.templateId)
+        assertEquals(PageTemplate.Grid.widthPx, pages.find(page.id)!!.widthPx)
+        assertEquals(150L, pages.find(page.id)!!.updatedAt)
+    }
+
+    @Test
+    fun iceAktarilmisZemininSablonuDegistirilemez() {
+        val summary = createNotebook()
+        val imported = pages.createPage(
+            notebookId = summary.notebook.id,
+            backgroundRef = "/tmp/imported.png",
+        )
+
+        var failed = false
+        try {
+            pages.updateTemplate(imported.id, PageTemplate.Cornell)
+        } catch (expected: IllegalArgumentException) {
+            failed = true
+        }
+
+        assertTrue("İçe aktarılmış zeminin şablonu korunmalıydı", failed)
+        assertEquals(PageTemplate.Blank.id, pages.find(imported.id)!!.templateId)
+        assertEquals("/tmp/imported.png", pages.find(imported.id)!!.backgroundRef)
+    }
+
+    @Test
     fun bosBaslikReddedilir() {
         var failed = false
         try {
@@ -259,6 +296,23 @@ private class FakePageDao : PageDao {
 
     override fun updatePosition(id: PageId, position: Int, timestamp: Long) {
         rows[id]?.let { rows[id] = it.copy(position = position, updatedAt = timestamp) }
+    }
+
+    override fun updateTemplate(
+        id: PageId,
+        templateId: String,
+        widthPx: Int,
+        heightPx: Int,
+        timestamp: Long,
+    ): Int {
+        val existing = rows[id] ?: return 0
+        rows[id] = existing.copy(
+            templateId = templateId,
+            widthPx = widthPx,
+            heightPx = heightPx,
+            updatedAt = timestamp,
+        )
+        return 1
     }
 
     override fun deleteById(id: PageId) {
