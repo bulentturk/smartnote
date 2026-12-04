@@ -81,6 +81,7 @@
     <string name="pdf_open_hint">Choose a PDF to annotate</string>
     <string name="pdf_open_failed">Could not open the PDF</string>
     <string name="pdf_export">Export</string>
+    <string name="pdf_export_page">This page</string>
     <string name="pdf_exporting">Exporting…</string>
     <string name="pdf_exported">PDF exported</string>
     <string name="pdf_export_failed">Could not export the PDF</string>

@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import android.system.Os
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
 
@@ -13,12 +14,18 @@ import java.io.Closeable
  * Açık bir PDF belgesi. `PdfRenderer` tek iş parçacığında kullanılmalıdır; bütün erişimler
  * [lock] ile sıraya alınır (düzenleyici, dışa aktarma ve sayfa geçişi aynı anda isteyebilir).
  *
- * [open] çağrısı dosya tanıtıcısının sahipliğini alır; [close] hem renderer'ı hem tanıtıcıyı kapatır.
+ * Ham baytlar açılışta okunmaz; aranabilir metin katmanı için yalnızca dışa aktarma anında
+ * [readBytes] ile istenir. Böylece büyük PDF'lerin açılışı hızlanır ve bellek şişmez. Yalnızca
+ * tanıtıcının küçük bir kopyası (fd) tutulur; okuma `pread` ile yapıldığı için renderer'ın
+ * dosya konumundan etkilenmez.
+ *
+ * [open] çağrısı dosya tanıtıcısının sahipliğini alır; [close] hem renderer'ı hem tanıtıcıları
+ * kapatır.
  */
 class PdfDocumentSource private constructor(
     private val descriptor: ParcelFileDescriptor,
+    private val bytesHandle: ParcelFileDescriptor?,
     private val renderer: PdfRenderer,
-    private val cachedBytes: ByteArray?,
 ) : Closeable {
 
     private val lock = Any()
@@ -67,21 +74,30 @@ class PdfDocumentSource private constructor(
     }
 
     /**
-     * Belgenin ham baytlarını döndürür (metin çıkarma için). Baytlar açılış anında okunur; çünkü
-     * `PdfRenderer` tanıtıcıyı kullandıktan sonra `dup()` güvenilir değil (EBADF).
-     * [MAX_CACHED_BYTES] üzerindeki belgelerde `null` döner ve aranabilir katman atlanır.
+     * Belgenin ham baytlarını aranabilir metin katmanı için **dışa aktarma anında** okur.
+     * Tanıtıcı kopyası alınamadıysa ya da belge [MAX_SEARCHABLE_BYTES] üzerindeyse `null` döner;
+     * bu durumda dışa aktarma katmansız raster olarak tamamlanır.
      */
-    val bytes: ByteArray? get() = cachedBytes
+    fun readBytes(): ByteArray? {
+        val handle = bytesHandle ?: return null
+        synchronized(lock) {
+            return runCatching { readUpTo(handle) }.getOrNull()
+        }
+    }
 
     override fun close() {
         synchronized(lock) {
             renderer.close()
             descriptor.close()
+            bytesHandle?.closeQuietly()
         }
     }
 
     companion object {
         const val DEFAULT_RENDER_WIDTH: Int = 1600
+
+        /** Aranabilir metin katmanı için okunacak en büyük PDF boyutu (yalnızca dışa aktarmada). */
+        const val MAX_SEARCHABLE_BYTES: Int = 32 * 1024 * 1024
 
         fun open(context: Context, uri: Uri): PdfDocumentSource {
             val descriptor = context.contentResolver.openFileDescriptor(uri, "r")
@@ -89,39 +105,52 @@ class PdfDocumentSource private constructor(
             return open(descriptor)
         }
 
-        /** Aranabilir metin katmanı için bellekte tutulacak en büyük PDF boyutu. */
-        const val MAX_CACHED_BYTES: Int = 32 * 1024 * 1024
-
         fun open(descriptor: ParcelFileDescriptor): PdfDocumentSource {
-            // Baytlar, renderer tanıtıcıyı devralmadan önce okunur.
-            val bytes = runCatching { readUpTo(descriptor) }.getOrNull()
+            // Tanıtıcı kopyası renderer devralmadan önce alınmalı; sonrasında `dup()`
+            // güvenilir değil (EBADF). Kopya yalnızca fd tutar, bellek tüketmez.
+            val bytesHandle = runCatching { descriptor.dup() }.getOrNull()
             val renderer = try {
                 PdfRenderer(descriptor)
             } catch (error: Exception) {
+                bytesHandle?.closeQuietly()
                 descriptor.close()
                 throw error
             }
             return try {
-                PdfDocumentSource(descriptor, renderer, bytes)
+                PdfDocumentSource(descriptor, bytesHandle, renderer)
             } catch (error: Exception) {
                 renderer.close()
+                bytesHandle?.closeQuietly()
                 descriptor.close()
                 throw error
             }
         }
 
-        private fun readUpTo(descriptor: ParcelFileDescriptor): ByteArray? {
-            ParcelFileDescriptor.AutoCloseInputStream(descriptor.dup()).use { input ->
+        /**
+         * `dup()` aynı dosya konumunu paylaşır ve `PdfRenderer` onu ilerletir; bu yüzden okuma
+         * `Os.pread` ile açık konumdan yapılır, renderer'ın konumu değişmez.
+         */
+        private fun readUpTo(handle: ParcelFileDescriptor): ByteArray? {
+            val copy = handle.dup()
+            try {
                 val buffer = ByteArrayOutputStream()
                 val chunk = ByteArray(64 * 1024)
+                var offset = 0L
                 while (true) {
-                    val read = input.read(chunk)
+                    val read = Os.pread(copy.fileDescriptor, chunk, 0, chunk.size, offset)
                     if (read <= 0) break
                     buffer.write(chunk, 0, read)
-                    if (buffer.size() > MAX_CACHED_BYTES) return null
+                    offset += read
+                    if (buffer.size() > MAX_SEARCHABLE_BYTES) return null
                 }
                 return if (buffer.size() == 0) null else buffer.toByteArray()
+            } finally {
+                copy.closeQuietly()
             }
+        }
+
+        private fun ParcelFileDescriptor.closeQuietly() {
+            runCatching { close() }
         }
     }
 }

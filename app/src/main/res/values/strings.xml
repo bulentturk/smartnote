@@ -81,6 +81,7 @@
     <string name="pdf_open_hint">Açıklama eklemek için bir PDF seçin</string>
     <string name="pdf_open_failed">PDF açılamadı</string>
     <string name="pdf_export">Dışa aktar</string>
+    <string name="pdf_export_page">Bu sayfa</string>
     <string name="pdf_exporting">Aktarılıyor…</string>
     <string name="pdf_exported">PDF dışa aktarıldı</string>
     <string name="pdf_export_failed">PDF dışa aktarılamadı</string>

@@ -13,9 +13,11 @@ import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -111,6 +113,45 @@ class PdfSearchableExportTest {
 
         assertTrue("Metinsiz PDF de dışa aktarılmalı", output.toByteArray().isNotEmpty())
         assertEquals("", PdfTextLayer.extractAllText(output.toByteArray()).trim())
+        sourceFile.delete()
+    }
+
+    @Test
+    fun seciliSayfaTekBasinaDisaAktarilir() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val sourceFile = File(context.cacheDir, "kaynak-secili.pdf")
+        sourceFile.delete()
+        createTextPdf(sourceFile, listOf("Kaynak metin 42", "Ikinci sayfa metni"))
+
+        val source = PdfDocumentSource.open(
+            ParcelFileDescriptor.open(sourceFile, ParcelFileDescriptor.MODE_READ_ONLY),
+        )
+        val output = ByteArrayOutputStream()
+        try {
+            PdfExporter(source, context).export(
+                output = output,
+                annotations = emptyMap(),
+                renderWidthPx = 200,
+                pages = listOf(1),
+            )
+        } finally {
+            source.close()
+        }
+
+        val bytes = output.toByteArray()
+        assertTrue("Seçili sayfa dışa aktarılmalı", bytes.isNotEmpty())
+        PDDocument.load(ByteArrayInputStream(bytes)).use { exported ->
+            assertEquals("Yalnızca seçili sayfa yazılmalı", 1, exported.numberOfPages)
+        }
+        val text = PdfTextLayer.extractAllText(bytes)
+        assertTrue(
+            "Seçili ikinci sayfanın metni katmanda olmalı, bulunan: $text",
+            text.contains("Ikinci sayfa metni"),
+        )
+        assertFalse(
+            "Seçilmeyen ilk sayfanın metni katmanda olmamalı, bulunan: $text",
+            text.contains("Kaynak metin 42"),
+        )
         sourceFile.delete()
     }
 

@@ -13,7 +13,7 @@ kullanıcıya en çok fayda sağlayanlardır. Bir madde yapılınca ROADMAP'e i�
 | 2 | Fırça çeşitleri (kurşun kalem, fosforlu, dolma kalem) ve kalınlık seçici | S5'in kalanı; ders çalışırken fosforlu kalem sık kullanılıyor | Açık |
 | 3 | Klasör yönetimi (oluştur, taşı, iç içe klasör) | Veritabanında klasör var, arayüzü yok; defter sayısı artınca kütüphane kullanılamaz hale geliyor (S0/S4 kalanı) | Açık |
 | 4 | Kalıcı silme ve çöp kutusunu boşaltma | Çöp kutusundan çıkış yok, depolama süresiz büyüyor | Açık |
-| 5 | Seçili sayfa(ları) dışa aktarma | Tüm defteri değil, sadece gereken sayfayı PDF/görsel olarak paylaşmak için (S8 kalanı) | Açık |
+| 5 | Seçili sayfa(ları) dışa aktarma | Tüm defteri değil, sadece gereken sayfayı PDF/görsel olarak paylaşmak için (S8 kalanı) | Tamam (2026-12-04) |
 | 6 | İmzalı, kurulabilir release APK | Faz 1'in açık "Kurulabilir APK" maddesi; paylaşım ve gerçek kullanım için gerekli | Açık |
 | 7 | Zamanlanmış/otomatik yedek | Manuel yedek var; veri kaybı riskini asıl azaltan otomatik yedek (S9 kalanı) | Açık |
 | 8 | El yazısı tanımada düzeltme ve kişisel sözlük | Türkçe karakter hatalarını kullanıcı düzeltebilsin; aramayı iyileştirir | Açık |
@@ -31,6 +31,7 @@ kullanıcıya en çok fayda sağlayanlardır. Bir madde yapılınca ROADMAP'e i�
 - Kement seçimi, taşıma ve seçileni silme (2026-12-04)
 - Yakınlaştırma/kaydırma ve Kaydır aracı (2026-12-04)
 - Aranabilir PDF katmanı ve metin çıkarma (2026-12-04)
+- Seçili sayfa dışa aktarma (2026-12-04)
 
 ## Kural
 

@@ -182,8 +182,11 @@ class PdfViewModel(
         }
     }
 
-    /** Bütün sayfaları ve açıklamaları seçilen hedefe PDF olarak yazar. */
-    fun export(uri: Uri) {
+    /**
+     * Sayfaları ve açıklamaları seçilen hedefe PDF olarak yazar. [pages] `null` ise bütün
+     * sayfalar, aksi halde yalnızca verilen kaynak sayfa indeksleri aktarılır.
+     */
+    fun export(uri: Uri, pages: List<Int>? = null) {
         val current = source ?: return
         if (_state.value.exporting) return
         val annotations = _state.value.annotations
@@ -192,7 +195,11 @@ class PdfViewModel(
             val success = withContext(Dispatchers.IO) {
                 runCatching {
                     appContext.contentResolver.openOutputStream(uri)?.use { output ->
-                        PdfExporter(current, appContext).export(output, annotations)
+                        PdfExporter(current, appContext).export(
+                            output = output,
+                            annotations = annotations,
+                            pages = pages,
+                        )
                     } ?: error("Çıktı akışı açılamadı")
                 }.isSuccess
             }

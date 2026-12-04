@@ -25,7 +25,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -81,12 +83,14 @@ private fun PdfScreenContent(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Dışa aktarma hedefi seçilirken hangi sayfaların yazılacağı; `null` bütün sayfalar.
+    var exportPages by remember { mutableStateOf<List<Int>?>(null) }
     val openLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri -> uri?.let(viewModel::open) }
     val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/pdf"),
-    ) { uri -> uri?.let(viewModel::export) }
+        ActivityResultContracts.CreateDocument(PDF_MIME_TYPE),
+    ) { uri -> uri?.let { viewModel.export(it, exportPages) } }
 
     Scaffold(
         modifier = modifier
@@ -100,7 +104,20 @@ private fun PdfScreenContent(
                 actions = {
                     if (state.opened) {
                         TextButton(
-                            onClick = { exportLauncher.launch(EXPORT_FILE_NAME) },
+                            onClick = {
+                                exportPages = listOf(state.pageIndex)
+                                exportLauncher.launch(pageExportFileName(state.pageIndex))
+                            },
+                            enabled = !state.exporting,
+                            modifier = Modifier.testTag(EXPORT_PAGE_TAG),
+                        ) {
+                            Text(stringResource(R.string.pdf_export_page))
+                        }
+                        TextButton(
+                            onClick = {
+                                exportPages = null
+                                exportLauncher.launch(EXPORT_FILE_NAME)
+                            },
                             enabled = !state.exporting,
                             modifier = Modifier.testTag(EXPORT_TAG),
                         ) {
@@ -310,8 +327,12 @@ private fun Context.findComponentActivity(): ComponentActivity? = when (this) {
 private const val PDF_MIME_TYPE = "application/pdf"
 private const val EXPORT_FILE_NAME = "smartnote-annotated.pdf"
 
+private fun pageExportFileName(pageIndex: Int): String =
+    "smartnote-page-${pageIndex + 1}.pdf"
+
 const val TAG = "screen-pdf"
 const val OPEN_TAG = "action-pdf-open"
 const val EXPORT_TAG = "action-pdf-export"
+const val EXPORT_PAGE_TAG = "action-pdf-export-page"
 const val CANVAS_TAG = "pdf-canvas"
 const val MESSAGE_TAG = "pdf-message"
