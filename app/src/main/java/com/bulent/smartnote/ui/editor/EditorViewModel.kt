@@ -42,11 +42,12 @@ enum class RecognitionError {
     FAILED,
 }
 
-/** Düzenleyicideki etkin araç: kalem çizer, silgi siler, kement seçer/taşır. */
+/** Düzenleyicideki etkin araç: kalem çizer, silgi siler, kement seçer/taşır, el kaydırır. */
 enum class EditorTool {
     PEN,
     ERASER,
     LASSO,
+    HAND,
 }
 
 data class EditorUiState(

@@ -48,6 +48,7 @@ import com.bulent.smartnote.core.model.StrokePoint
  * - [lassoMode] açıkken serbest sürükleme kement çizer ve [onLassoFinished] ile poligonu verir;
  *   seçili çizimlerin sınır kutusunun içinden başlayan sürükleme ise seçimi taşır ve parmak
  *   kalkınca [onSelectionMoved] ile kaydırmayı bildirir.
+ * - [panMode] açıkken sürükleme çizim üretmez; [onPan] ile görünümü kaydırma deltası verir.
  *
  * Basınç, çizgi kalınlığını segment bazında değiştirir; basınç bilgisi olmayan
  * işaretçilerde (fare, parmak) sabit kalınlık kullanılır.
@@ -69,6 +70,8 @@ fun InkSurface(
     selectedStrokeIds: Set<StrokeId> = emptySet(),
     onLassoFinished: (List<StrokePoint>) -> Unit = {},
     onSelectionMoved: (Float, Float) -> Unit = { _, _ -> },
+    panMode: Boolean = false,
+    onPan: (Float, Float) -> Unit = { _, _ -> },
     palmFilter: PalmFilter = remember { PalmFilter() },
 ) {
     var livePoints by remember { mutableStateOf<List<StrokePoint>>(emptyList()) }
@@ -81,6 +84,7 @@ fun InkSurface(
     val latestStrokes = rememberUpdatedState(strokes)
     val latestErasing = rememberUpdatedState(erasing)
     val latestLassoMode = rememberUpdatedState(lassoMode)
+    val latestPanMode = rememberUpdatedState(panMode)
     val latestSelection = rememberUpdatedState(selectedStrokeIds)
 
     Box(modifier = modifier.background(backgroundColor)) {
@@ -122,6 +126,25 @@ fun InkSurface(
                             )
                             eraserPath = emptyList()
                             if (hits.isNotEmpty()) onStrokesErased(hits)
+                            return@awaitEachGesture
+                        }
+
+                        if (latestPanMode.value) {
+                            val panPointerId = down.id
+                            var last = down.position
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes
+                                    .firstOrNull { it.id == panPointerId } ?: break
+                                if (!change.pressed) {
+                                    change.consume()
+                                    break
+                                }
+                                val delta = change.position - last
+                                last = change.position
+                                change.consume()
+                                if (delta != Offset.Zero) onPan(delta.x, delta.y)
+                            }
                             return@awaitEachGesture
                         }
 

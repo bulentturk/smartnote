@@ -31,11 +31,16 @@ import com.bulent.smartnote.recognition.FakeRecognizer
 import com.bulent.smartnote.ui.common.TEMPLATE_CHIP_TAG_PREFIX
 import com.bulent.smartnote.ui.editor.ADD_PAGE_CONFIRM_TAG
 import com.bulent.smartnote.ui.editor.ADD_PAGE_TAG
+import com.bulent.smartnote.ui.editor.CLEAR_SELECTION_TAG
 import com.bulent.smartnote.ui.editor.DELETE_SELECTION_TAG
 import com.bulent.smartnote.ui.editor.ERASER_TOOL_TAG
+import com.bulent.smartnote.ui.editor.HAND_TOOL_TAG
 import com.bulent.smartnote.ui.editor.LASSO_TOOL_TAG
 import com.bulent.smartnote.ui.editor.PEN_TOOL_TAG
 import com.bulent.smartnote.ui.editor.SELECTION_COUNT_TAG
+import com.bulent.smartnote.ui.editor.ZOOM_IN_TAG
+import com.bulent.smartnote.ui.editor.ZOOM_LEVEL_TAG
+import com.bulent.smartnote.ui.editor.ZOOM_RESET_TAG
 import com.bulent.smartnote.ui.editor.HIGHLIGHT_TAG
 import com.bulent.smartnote.ui.editor.INK_SURFACE_TAG
 import com.bulent.smartnote.ui.editor.RECOGNIZED_TEXT_TAG
@@ -541,6 +546,43 @@ class MainActivityTest {
 
         composeRule.onNodeWithTag(UNDO_TAG).performClick()
         waitForText("2 çizgi")
+    }
+
+    @Test
+    fun yakinlastirmaKaydirmaSilgiVeKementiBozmaz() {
+        createNotebook("Yakınlaştır")
+        openEditor("Yakınlaştır")
+        drawStroke(1)
+        waitForText("1 çizgi")
+
+        composeRule.onNodeWithTag(ZOOM_IN_TAG).performClick()
+        composeRule.onNodeWithTag(ZOOM_IN_TAG).performClick()
+        composeRule.onNodeWithTag(ZOOM_LEVEL_TAG).assertExists()
+        waitForText("225%")
+
+        // Kement, ölçekli görünümde de doğru çizimi seçmeli.
+        composeRule.onNodeWithTag(LASSO_TOOL_TAG).performClick()
+        lassoAroundCenter()
+        waitForText("1 seçili")
+        composeRule.onNodeWithTag(CLEAR_SELECTION_TAG).performClick()
+
+        // Silgi de ölçekli görünümde doğru çizimi silmeli.
+        composeRule.onNodeWithTag(ERASER_TOOL_TAG).performClick()
+        eraseStroke(0)
+        waitForText("0 çizgi")
+
+        composeRule.onNodeWithTag(UNDO_TAG).performClick()
+        waitForText("1 çizgi")
+
+        // Kaydırma aracı görünümü taşır, çizim üretmez.
+        composeRule.onNodeWithTag(HAND_TOOL_TAG).performClick()
+        composeRule.onNodeWithTag(INK_SURFACE_TAG).performTouchInput {
+            swipe(start = center, end = center + Offset(300f, 300f), durationMillis = 200)
+        }
+        waitForText("1 çizgi")
+
+        composeRule.onNodeWithTag(ZOOM_RESET_TAG).performClick()
+        waitForText("100%")
     }
 
     @Test

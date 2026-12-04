@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,9 +18,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -28,8 +31,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -41,8 +46,10 @@ import com.bulent.smartnote.R
 import com.bulent.smartnote.core.model.BrushPreset
 import com.bulent.smartnote.core.model.PageTemplate
 import com.bulent.smartnote.core.ui.component.SmartnoteTopBar
-import com.bulent.smartnote.ui.common.TemplatePicker
+import com.bulent.smartnote.ink.CanvasTransform
 import com.bulent.smartnote.ink.InkSurface
+import com.bulent.smartnote.ui.common.TemplatePicker
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -50,10 +57,12 @@ import kotlinx.coroutines.withContext
  * Sayfa düzenleyici: mürekkep yüzeyi, geri al ve el yazısını metne dönüştürme. Kalemle yazılan
  * çizimler vektörel stroke olarak kaydedilir; tanıma cihazda yapılır ve sonuç sayfayla birlikte
  * saklanır. Arama sonucundan gelindiyse eşleşen bölge mürekkebin üzerine çerçeveyle çizilir.
- * Üst soldaki araç seçici kalem, silgi ve kement arasında geçiş yapar; silgi yoluna yaklaşan
- * çizimler silinir, kementle seçilen çizimler sürüklenerek taşınır veya üst sağdaki düğmeyle
- * silinir. Fırça çeşitleri ve yakınlaştırma sonraki adımlardadır; bu yüzden arayüzde karşılığı
- * olmayan düğme yoktur.
+ *
+ * Üst soldaki araç seçici kalem, silgi, kement ve kaydırma arasında geçiş yapar; silgi yoluna
+ * yaklaşan çizimler silinir, kementle seçilen çizimler sürüklenerek taşınır veya üst sağdaki
+ * düğmeyle silinir, kaydırma aracı görünümü taşır. Alt ortadaki düğmeler yakınlaştırmayı
+ * yönetir. Sayfa katmanı `graphicsLayer` ile ölçeklenir; işaretçi konumları Compose tarafından
+ * sayfa koordinatına geri çevrildiği için silgi ve kement hesapları ölçekten etkilenmez.
  */
 @Composable
 fun PageEditorScreen(
@@ -64,6 +73,10 @@ fun PageEditorScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showAddPageDialog by rememberSaveable { mutableStateOf(false) }
     var showChangeTemplateDialog by rememberSaveable { mutableStateOf(false) }
+    var transform by remember { mutableStateOf(CanvasTransform()) }
+
+    // Sayfa değişince görünüm yeniden tam sayfaya döner.
+    LaunchedEffect(state.pageId) { transform = CanvasTransform() }
 
     Scaffold(
         modifier = modifier
@@ -125,205 +138,289 @@ fun PageEditorScreen(
             if (state.loading || pageId == null || layerId == null) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
             } else {
-                if (state.backgroundRef == null) {
-                    PageTemplateBackground(
-                        templateId = state.templateId,
-                        createdAt = state.createdAt,
-                        plannerDate = state.plannerDate,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-                val background by produceState<ImageBitmap?>(null, state.backgroundRef) {
-                    value = state.backgroundRef?.let { path ->
-                        withContext(Dispatchers.IO) {
-                            BitmapFactory.decodeFile(path)?.asImageBitmap()
-                        }
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val viewportWidth = constraints.maxWidth.toFloat()
+                    val viewportHeight = constraints.maxHeight.toFloat()
+
+                    fun zoomBy(factor: Float) {
+                        transform = transform.zoomed(
+                            factor = factor,
+                            focalX = viewportWidth / 2f,
+                            focalY = viewportHeight / 2f,
+                            width = viewportWidth,
+                            height = viewportHeight,
+                        )
                     }
-                }
-                background?.let { image ->
-                    Image(
-                        bitmap = image,
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
+
+                    // Sayfa katmanı: zemin, mürekkep ve vurgu aynı ölçekte dönüştürülür.
+                    Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .testTag(BACKGROUND_TAG),
-                    )
-                }
-                InkSurface(
-                    preset = BrushPreset.ballpoint(),
-                    pageId = pageId,
-                    layerId = layerId,
-                    strokes = state.strokes,
-                    nextZ = state.nextZ,
-                    onStrokeFinished = viewModel::onStrokeFinished,
-                    backgroundColor = Color.Transparent,
-                    erasing = state.tool == EditorTool.ERASER,
-                    onStrokesErased = viewModel::eraseStrokes,
-                    lassoMode = state.tool == EditorTool.LASSO,
-                    selectedStrokeIds = state.selectedStrokeIds,
-                    onLassoFinished = viewModel::lassoSelect,
-                    onSelectionMoved = viewModel::moveSelection,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .testTag(INK_SURFACE_TAG),
-                )
-                Card(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(12.dp),
-                ) {
-                    Row {
-                        ToolButton(
-                            label = stringResource(R.string.action_pen),
-                            selected = state.tool == EditorTool.PEN,
-                            onClick = { viewModel.selectTool(EditorTool.PEN) },
-                            tag = PEN_TOOL_TAG,
+                            .graphicsLayer(
+                                scaleX = transform.scale,
+                                scaleY = transform.scale,
+                                translationX = transform.offsetX,
+                                translationY = transform.offsetY,
+                                transformOrigin = TransformOrigin(0f, 0f),
+                            ),
+                    ) {
+                        if (state.backgroundRef == null) {
+                            PageTemplateBackground(
+                                templateId = state.templateId,
+                                createdAt = state.createdAt,
+                                plannerDate = state.plannerDate,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                        val background by produceState<ImageBitmap?>(null, state.backgroundRef) {
+                            value = state.backgroundRef?.let { path ->
+                                withContext(Dispatchers.IO) {
+                                    BitmapFactory.decodeFile(path)?.asImageBitmap()
+                                }
+                            }
+                        }
+                        background?.let { image ->
+                            Image(
+                                bitmap = image,
+                                contentDescription = null,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .testTag(BACKGROUND_TAG),
+                            )
+                        }
+                        InkSurface(
+                            preset = BrushPreset.ballpoint(),
+                            pageId = pageId,
+                            layerId = layerId,
+                            strokes = state.strokes,
+                            nextZ = state.nextZ,
+                            onStrokeFinished = viewModel::onStrokeFinished,
+                            backgroundColor = Color.Transparent,
+                            erasing = state.tool == EditorTool.ERASER,
+                            onStrokesErased = viewModel::eraseStrokes,
+                            lassoMode = state.tool == EditorTool.LASSO,
+                            selectedStrokeIds = state.selectedStrokeIds,
+                            onLassoFinished = viewModel::lassoSelect,
+                            onSelectionMoved = viewModel::moveSelection,
+                            panMode = state.tool == EditorTool.HAND,
+                            onPan = { dx, dy ->
+                                transform = transform.panned(
+                                    dx = dx,
+                                    dy = dy,
+                                    width = viewportWidth,
+                                    height = viewportHeight,
+                                )
+                            },
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag(INK_SURFACE_TAG),
                         )
-                        ToolButton(
-                            label = stringResource(R.string.action_eraser),
-                            selected = state.tool == EditorTool.ERASER,
-                            onClick = { viewModel.selectTool(EditorTool.ERASER) },
-                            tag = ERASER_TOOL_TAG,
-                        )
-                        ToolButton(
-                            label = stringResource(R.string.action_select),
-                            selected = state.tool == EditorTool.LASSO,
-                            onClick = { viewModel.selectTool(EditorTool.LASSO) },
-                            tag = LASSO_TOOL_TAG,
-                        )
+                        state.highlight?.let { region ->
+                            Canvas(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .testTag(HIGHLIGHT_TAG),
+                            ) {
+                                drawRect(
+                                    color = Color(0x66FFC107),
+                                    topLeft = Offset(region.left, region.top),
+                                    size = Size(
+                                        width = region.width.coerceAtLeast(1f),
+                                        height = region.height.coerceAtLeast(1f),
+                                    ),
+                                    style = Stroke(width = 3f),
+                                )
+                            }
+                        }
                     }
-                }
-                if (state.selectedStrokeIds.isNotEmpty()) {
+
+                    // Arayüz katmanı ölçeklenmez; düğmeler her zaman aynı boyutta kalır.
                     Card(
                         modifier = Modifier
-                            .align(Alignment.TopEnd)
+                            .align(Alignment.TopStart)
+                            .padding(12.dp),
+                    ) {
+                        Row {
+                            ToolButton(
+                                label = stringResource(R.string.action_pen),
+                                selected = state.tool == EditorTool.PEN,
+                                onClick = { viewModel.selectTool(EditorTool.PEN) },
+                                tag = PEN_TOOL_TAG,
+                            )
+                            ToolButton(
+                                label = stringResource(R.string.action_eraser),
+                                selected = state.tool == EditorTool.ERASER,
+                                onClick = { viewModel.selectTool(EditorTool.ERASER) },
+                                tag = ERASER_TOOL_TAG,
+                            )
+                            ToolButton(
+                                label = stringResource(R.string.action_select),
+                                selected = state.tool == EditorTool.LASSO,
+                                onClick = { viewModel.selectTool(EditorTool.LASSO) },
+                                tag = LASSO_TOOL_TAG,
+                            )
+                            ToolButton(
+                                label = stringResource(R.string.action_pan),
+                                selected = state.tool == EditorTool.HAND,
+                                onClick = { viewModel.selectTool(EditorTool.HAND) },
+                                tag = HAND_TOOL_TAG,
+                            )
+                        }
+                    }
+                    if (state.selectedStrokeIds.isNotEmpty()) {
+                        Card(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(12.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = pluralStringResource(
+                                        R.plurals.selection_count,
+                                        state.selectedStrokeIds.size,
+                                        state.selectedStrokeIds.size,
+                                    ),
+                                    modifier = Modifier
+                                        .padding(start = 12.dp)
+                                        .testTag(SELECTION_COUNT_TAG),
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                                TextButton(
+                                    onClick = { viewModel.deleteSelection() },
+                                    modifier = Modifier.testTag(DELETE_SELECTION_TAG),
+                                ) {
+                                    Text(stringResource(R.string.action_delete_selection))
+                                }
+                                TextButton(
+                                    onClick = { viewModel.clearSelection() },
+                                    modifier = Modifier.testTag(CLEAR_SELECTION_TAG),
+                                ) {
+                                    Text(stringResource(R.string.action_clear_selection))
+                                }
+                            }
+                        }
+                    }
+                    Card(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
                             .padding(12.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(
+                                onClick = { zoomBy(1f / CanvasTransform.STEP) },
+                                enabled = transform.scale > CanvasTransform.MIN_SCALE,
+                                modifier = Modifier.testTag(ZOOM_OUT_TAG),
+                            ) {
+                                Text(stringResource(R.string.action_zoom_out))
+                            }
                             Text(
-                                text = pluralStringResource(
-                                    R.plurals.selection_count,
-                                    state.selectedStrokeIds.size,
-                                    state.selectedStrokeIds.size,
-                                ),
-                                modifier = Modifier
-                                    .padding(start = 12.dp)
-                                    .testTag(SELECTION_COUNT_TAG),
+                                text = "${(transform.scale * 100).roundToInt()}%",
+                                modifier = Modifier.testTag(ZOOM_LEVEL_TAG),
                                 style = MaterialTheme.typography.labelLarge,
                             )
                             TextButton(
-                                onClick = { viewModel.deleteSelection() },
-                                modifier = Modifier.testTag(DELETE_SELECTION_TAG),
+                                onClick = { zoomBy(CanvasTransform.STEP) },
+                                enabled = transform.scale < CanvasTransform.MAX_SCALE,
+                                modifier = Modifier.testTag(ZOOM_IN_TAG),
                             ) {
-                                Text(stringResource(R.string.action_delete_selection))
+                                Text(stringResource(R.string.action_zoom_in))
                             }
                             TextButton(
-                                onClick = { viewModel.clearSelection() },
-                                modifier = Modifier.testTag(CLEAR_SELECTION_TAG),
+                                onClick = { transform = CanvasTransform() },
+                                enabled = transform.isZoomed,
+                                modifier = Modifier.testTag(ZOOM_RESET_TAG),
                             ) {
-                                Text(stringResource(R.string.action_clear_selection))
+                                Text(stringResource(R.string.action_zoom_reset))
                             }
                         }
                     }
-                }
-                state.typedText?.takeIf { it.isNotBlank() }?.let { text ->
-                    Card(
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .padding(16.dp)
-                            .testTag(TYPED_TEXT_TAG),
-                    ) {
-                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                            Text(
-                                text = stringResource(R.string.editor_typed_text_title),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            Text(
-                                text = text,
-                                modifier = Modifier.padding(top = 4.dp),
-                                style = MaterialTheme.typography.bodyLarge,
-                                maxLines = 8,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                    state.typedText?.takeIf { it.isNotBlank() }?.let { text ->
+                        Card(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(16.dp)
+                                .testTag(TYPED_TEXT_TAG),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.editor_typed_text_title),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = text,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    maxLines = 8,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
-                }
-                state.highlight?.let { region ->
-                    Canvas(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .testTag(HIGHLIGHT_TAG),
-                    ) {
-                        drawRect(
-                            color = Color(0x66FFC107),
-                            topLeft = Offset(region.left, region.top),
-                            size = Size(
-                                width = region.width.coerceAtLeast(1f),
-                                height = region.height.coerceAtLeast(1f),
+                    if (state.strokes.isEmpty() && state.typedText.isNullOrBlank()) {
+                        Text(
+                            text = stringResource(
+                                when (state.tool) {
+                                    EditorTool.ERASER -> R.string.editor_hint_eraser
+                                    EditorTool.LASSO -> R.string.editor_hint_lasso
+                                    EditorTool.HAND -> R.string.editor_hint_pan
+                                    EditorTool.PEN -> R.string.editor_hint
+                                },
                             ),
-                            style = Stroke(width = 3f),
+                            modifier = Modifier.align(Alignment.Center),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                         )
                     }
-                }
-                if (state.strokes.isEmpty() && state.typedText.isNullOrBlank()) {
                     Text(
-                        text = stringResource(
-                            when (state.tool) {
-                                EditorTool.ERASER -> R.string.editor_hint_eraser
-                                EditorTool.LASSO -> R.string.editor_hint_lasso
-                                EditorTool.PEN -> R.string.editor_hint
-                            },
+                        text = pluralStringResource(
+                            R.plurals.stroke_count,
+                            state.strokes.size,
+                            state.strokes.size,
                         ),
-                        modifier = Modifier.align(Alignment.Center),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                    )
-                }
-                Text(
-                    text = pluralStringResource(
-                        R.plurals.stroke_count,
-                        state.strokes.size,
-                        state.strokes.size,
-                    ),
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(16.dp),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                state.recognitionError?.let { error ->
-                    Text(
-                        text = stringResource(error.messageResource()),
                         modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .padding(16.dp)
-                            .testTag(RECOGNITION_ERROR_TAG),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
+                            .align(Alignment.BottomStart)
+                            .padding(16.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }
-                state.recognizedText?.takeIf { it.isNotBlank() }?.let { text ->
-                    Card(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(16.dp)
-                            .testTag(RECOGNIZED_TEXT_TAG),
-                    ) {
-                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                            Text(
-                                text = stringResource(R.string.editor_recognized_title),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            Text(
-                                text = text,
-                                modifier = Modifier.padding(top = 4.dp),
-                                style = MaterialTheme.typography.bodyLarge,
-                                maxLines = 4,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                    state.recognitionError?.let { error ->
+                        Text(
+                            text = stringResource(error.messageResource()),
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(16.dp)
+                                .testTag(RECOGNITION_ERROR_TAG),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    state.recognizedText?.takeIf { it.isNotBlank() }?.let { text ->
+                        Card(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(16.dp)
+                                .testTag(RECOGNIZED_TEXT_TAG),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.editor_recognized_title),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = text,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    maxLines = 4,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }
@@ -477,9 +574,14 @@ const val UNDO_TAG = "action-undo"
 const val PEN_TOOL_TAG = "tool-pen"
 const val ERASER_TOOL_TAG = "tool-eraser"
 const val LASSO_TOOL_TAG = "tool-lasso"
+const val HAND_TOOL_TAG = "tool-hand"
 const val SELECTION_COUNT_TAG = "selection-count"
 const val DELETE_SELECTION_TAG = "selection-delete"
 const val CLEAR_SELECTION_TAG = "selection-clear"
+const val ZOOM_IN_TAG = "action-zoom-in"
+const val ZOOM_OUT_TAG = "action-zoom-out"
+const val ZOOM_RESET_TAG = "action-zoom-reset"
+const val ZOOM_LEVEL_TAG = "zoom-level"
 const val ADD_PAGE_TAG = "action-add-page"
 const val ADD_PAGE_CONFIRM_TAG = "action-add-page-confirm"
 const val TEMPLATE_ACTION_TAG = "action-change-template"
