@@ -192,7 +192,7 @@ class PdfViewModel(
             val success = withContext(Dispatchers.IO) {
                 runCatching {
                     appContext.contentResolver.openOutputStream(uri)?.use { output ->
-                        PdfExporter(current).export(output, annotations)
+                        PdfExporter(current, appContext).export(output, annotations)
                     } ?: error("Çıktı akışı açılamadı")
                 }.isSuccess
             }

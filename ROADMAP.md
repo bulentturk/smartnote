@@ -4,6 +4,8 @@ Son güncelleme: 2026-12-02 · Durum: Faz 0 tamam (M0 kapandı), Faz 1'de S1–S
 
 İşaretler: `[x]` depo içinde yapıldı · `[ ]` yapılmadı. **Hiçbir özellik gerçek cihazda doğrulanmadan tamamlandı sayılmaz.**
 
+Araya sıkışan fikirler ve “sonra ne var” listesi: [docs/ONERILER.md](docs/ONERILER.md).
+
 ---
 
 ## Faz 0 — Kuruluş (devam ediyor)
@@ -34,7 +36,7 @@ Adım adım plan, dosya sırası ve bitti kriterleri: [docs/PHASE1-PLAN.md](docs
 - [x] S5 `:ink` — kalem/parmak yakalama (Compose), avuç içi reddi, ıslak mürekkep çizimi, vektörel stroke kaydı (`StrokeRepository`), sayfa düzenleyici ve geri al; 14 birim + 2 UI testi yeşil (2026-12-02). **Silgi ve Kalem/Silgi araç seçici tamam (2026-12-04):** silgi yoluna yaklaşan çizimler çizim düzeyinde silinir, Geri al son silmeyi geri getirir, silme tanıma sonucunu aramadan düşürür; 6 birim + 1 cihaz testi yeşil. **Kement seçimi tamam (2026-12-04):** kement içine alınan veya kementi kesen çizimler seçilir, sınır kutusundan sürüklenerek taşınır, tek düğmeyle silinir; geri al çizim, silme ve taşıma işlemlerini sırayla geri alır; 7 birim + 2 depo + 1 cihaz testi yeşil. **Yakınlaştırma/kaydırma tamam (2026-12-04):** sayfa katmanı 1:1–6× arasında ölçeklenir, Kaydır aracı görünümü taşır, odak noktalı yakınlaştırma ortalanmış kalır; silgi ve kement sayfa koordinatında çalıştığı için ölçekten etkilenmez (cihaz testiyle doğrulandı). Fırça çeşitleri ve eğim yakalama sonraki adımlarda; S Pen basıncı/av uç içi gerçek kalemle doğrulanmadı
 - [x] S6 `:recognition` — ML Kit `digital-ink-recognition:19.0.0` (`tr-TR`/`en-US`), tek kuyrukta tanıma, model indirme/silme ve Wi-Fi koşulu; düzenleyicide **Tanı** + sonucun saklanması, ayarlarda model yönetimi; 13 birim + 3 uçtan uca UI testi yeşil (2026-12-02). tr-TR modeli SM-X920'de Wi-Fi ile indirildi ve sentetik çizim gerçek ML Kit ile tanındı; dil arayüz diline bağlı
 - [x] S7 `:search` — FTS4 indeksi (`search_fts`/`search_doc`), Türkçe `I/ı`–`İ/i` normalizasyonu ve tırnaklı önek sorgusu, tanınan metnin indekslenmesi, arama ekranı ve sonuçta sayfa + bölge çerçevesi; geri alma indeksi düşürüyor; 19 birim + 2 uçtan uca UI testi yeşil (2026-12-02). Yalnız mürekkep kaynağı indeksleniyor; gövdeleme/yazım toleransı yok
-- [x] S8 `:pdf` — SAF ile PDF açma, `PdfRenderer` ile sayfa çizimi, sayfa puntosunda vektörel el yazısı açıklama, açıklamaları PDF içerik SHA-256'sıyla `pdf_annotation` tablosunda (şema v3) kalıcı saklama ve aynı PDF açılınca geri yükleme, tüm sayfaları açıklamalarla dışa aktarma; 10 birim + 4 cihaz testi yeşil (2026-12-02). Aranabilir PDF/metin çıkarma ve seçili sayfa dışa aktarma açık
+- [x] S8 `:pdf` — SAF ile PDF açma, `PdfRenderer` ile sayfa çizimi, sayfa puntosunda vektörel el yazısı açıklama, açıklamaları PDF içerik SHA-256'sıyla `pdf_annotation` tablosunda (şema v3) kalıcı saklama ve aynı PDF açılınca geri yükleme, tüm sayfaları açıklamalarla dışa aktarma; 10 birim + 4 cihaz testi yeşil (2026-12-02). **Aranabilir PDF/metin çıkarma tamam (2026-12-04):** kaynak PDF'in sayfa metni `PDFBox` ile çıkarılıp dışa aktarılan sayfalara görünmez metin katmanı olarak yazılıyor; 3 cihaz testiyle PDFBox geri okunarak doğrulandı (metinsiz PDF'te katman atlanıp dışa aktarma yine tamam). Seçili sayfa dışa aktarma açık
 - [x] S9 `:backup` — `.smartnote` paketi (manifest + SQLite anlık görüntüsü), manuel yedek/geri yükleme, doğrulama ve geri yükleme öncesi onay; 5 cihaz testi yeşil (2026-12-02). Zamanlanmış/otomatik paket yedeği ve bulut aktarımı sonraki adımlarda; çizimler zaten kalem kalkınca anında kaydedilir
 - [x] S10 `:capture` — hızlı not ekranı, başlıksız notlar için Inbox, `text/plain` paylaşım filtresi, ana ekran widget'ı (RemoteViews); şema v4 `page.typed_text`; 3 birim + 1 cihaz testi yeşil (2026-12-02). PDF/görsel paylaşımı S11'de; widget Glance değil
 - [x] S11 Samsung Notes içe aktarma (PDF/görsel) — kütüphane ve paylaşım menüsünden PDF/görsel, sayfa başına PNG zemin, şema v5 `page.background_ref`; 2 cihaz testi yeşil (2026-12-02). Parti geri alma ve gömülü PDF metni çıkarma yok; `.sdocx` kapsam dışı ([ADR-0003](docs/ADR/0003-samsung-notes-import.md))
@@ -45,7 +47,7 @@ Adım adım plan, dosya sırası ve bitti kriterleri: [docs/PHASE1-PLAN.md](docs
 ## Faz 2 — Profesyonel çalışma
 
 - [ ] Gelişmiş PDF düzenleme (metin/görsel değiştirme — SDK kararına bağlı, ADR gerekir)
-- [ ] Aranabilir PDF katmanı ve açıklamaların kalıcı/geri alınabilir dışa aktarımı
+- [x] Aranabilir PDF katmanı ve açıklamaların kalıcı/geri alınabilir dışa aktarımı — dışa aktarılan PDF'e görünmez metin katmanı yazılıyor ve PDFBox ile geri okunarak doğrulanıyor (2026-12-04)
 - [x] Şablon kütüphanesi (Cornell, teknik, planlama, izometrik, milimetrik) — 9 yerleşik şablon; yeni defterde seçim, düzenleyicide sayfa ekleme, mevcut sayfada değiştirme, zemin çizimi ve tablet saatinden otomatik tarih/gün/saat etiketleri tamam
 - [ ] Çoklu sekme ve bölünmüş ekran çalışma modu
 - [ ] Programatik özel fırçalar gerekirse Ink 1.1.x geçişi (ADR-0002)

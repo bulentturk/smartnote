@@ -1,23 +1,58 @@
 package com.bulent.smartnote.pdf
 
+import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
+import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 
 /**
  * Sayfaları beyaz zeminli raster olarak yeni bir PDF'e yazar ve el yazısı açıklamalarını **vektörel**
  * çizgiler olarak üzerine ekler. Açıklama noktaları sayfa puntosunda olduğu için PDF tuvaline
  * doğrudan çizilir; böylece yakınlaştırmada keskin kalır.
+ *
+ * Raster sayfalar tek başına aranamaz; bu yüzden kaynak PDF'in metni sayfa sayfa çıkarılıp her
+ * sayfaya **görünmez metin katmanı** olarak yazılır. Metin çıkarma başarısız olursa (şifreli ya da
+ * bozuk PDF) dışa aktarma yine tamamlanır, yalnızca aranabilir katman eklenmez.
+ *
+ * [context] yalnızca PDFBox kaynaklarını (glyph listesi) başlatmak için kullanılır; başlatma
+ * burada yapıldığı için çağıranların ayrıca hazırlık yapması gerekmez.
  */
-class PdfExporter(private val source: PdfDocumentSource) {
+class PdfExporter(
+    private val source: PdfDocumentSource,
+    private val context: Context,
+) {
 
     fun export(
         output: OutputStream,
         annotations: Map<Int, List<PdfAnnotationStroke>>,
         renderWidthPx: Int = PdfDocumentSource.DEFAULT_RENDER_WIDTH,
+    ) {
+        val raster = ByteArrayOutputStream()
+        writeRasterPdf(raster, annotations, renderWidthPx)
+        val sourceBytes = source.bytes
+        val searchable = if (sourceBytes == null) {
+            raster.toByteArray()
+        } else {
+            runCatching {
+                PdfTextLayer.init(context)
+                val texts = PdfTextLayer.extractPageTexts(sourceBytes, source.pageCount)
+                PdfTextLayer.addTextLayer(raster.toByteArray(), texts)
+            }.getOrElse { error ->
+                android.util.Log.w("PdfExporter", "Aranabilir metin katmanı eklenemedi", error)
+                raster.toByteArray()
+            }
+        }
+        output.write(searchable)
+    }
+
+    private fun writeRasterPdf(
+        output: OutputStream,
+        annotations: Map<Int, List<PdfAnnotationStroke>>,
+        renderWidthPx: Int,
     ) {
         val document = PdfDocument()
         try {

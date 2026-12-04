@@ -49,7 +49,7 @@ class PdfExportTest {
                     widthPoints = 12f,
                 )
                 FileOutputStream(exportedFile).use { output ->
-                    PdfExporter(source).export(output, mapOf(0 to listOf(annotation)))
+                    PdfExporter(source, context).export(output, mapOf(0 to listOf(annotation)))
                 }
             }
 

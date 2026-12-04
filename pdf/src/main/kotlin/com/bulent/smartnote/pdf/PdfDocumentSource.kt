@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import java.io.ByteArrayOutputStream
 import java.io.Closeable
 
 /**
@@ -17,6 +18,7 @@ import java.io.Closeable
 class PdfDocumentSource private constructor(
     private val descriptor: ParcelFileDescriptor,
     private val renderer: PdfRenderer,
+    private val cachedBytes: ByteArray?,
 ) : Closeable {
 
     private val lock = Any()
@@ -64,6 +66,13 @@ class PdfDocumentSource private constructor(
         }
     }
 
+    /**
+     * Belgenin ham baytlarını döndürür (metin çıkarma için). Baytlar açılış anında okunur; çünkü
+     * `PdfRenderer` tanıtıcıyı kullandıktan sonra `dup()` güvenilir değil (EBADF).
+     * [MAX_CACHED_BYTES] üzerindeki belgelerde `null` döner ve aranabilir katman atlanır.
+     */
+    val bytes: ByteArray? get() = cachedBytes
+
     override fun close() {
         synchronized(lock) {
             renderer.close()
@@ -80,7 +89,12 @@ class PdfDocumentSource private constructor(
             return open(descriptor)
         }
 
+        /** Aranabilir metin katmanı için bellekte tutulacak en büyük PDF boyutu. */
+        const val MAX_CACHED_BYTES: Int = 32 * 1024 * 1024
+
         fun open(descriptor: ParcelFileDescriptor): PdfDocumentSource {
+            // Baytlar, renderer tanıtıcıyı devralmadan önce okunur.
+            val bytes = runCatching { readUpTo(descriptor) }.getOrNull()
             val renderer = try {
                 PdfRenderer(descriptor)
             } catch (error: Exception) {
@@ -88,11 +102,25 @@ class PdfDocumentSource private constructor(
                 throw error
             }
             return try {
-                PdfDocumentSource(descriptor, renderer)
+                PdfDocumentSource(descriptor, renderer, bytes)
             } catch (error: Exception) {
                 renderer.close()
                 descriptor.close()
                 throw error
+            }
+        }
+
+        private fun readUpTo(descriptor: ParcelFileDescriptor): ByteArray? {
+            ParcelFileDescriptor.AutoCloseInputStream(descriptor.dup()).use { input ->
+                val buffer = ByteArrayOutputStream()
+                val chunk = ByteArray(64 * 1024)
+                while (true) {
+                    val read = input.read(chunk)
+                    if (read <= 0) break
+                    buffer.write(chunk, 0, read)
+                    if (buffer.size() > MAX_CACHED_BYTES) return null
+                }
+                return if (buffer.size() == 0) null else buffer.toByteArray()
             }
         }
     }

@@ -27,6 +27,8 @@ kotlin {
 
 dependencies {
     api(project(":core:model"))
+    // Metin çıkarma ve görünmez metin katmanı; uygulama testleri de aynı API'yi doğrular.
+    api(libs.pdfbox.android)
 
     testImplementation(libs.junit)
 }
