@@ -31,6 +31,8 @@ import com.bulent.smartnote.recognition.FakeRecognizer
 import com.bulent.smartnote.ui.common.TEMPLATE_CHIP_TAG_PREFIX
 import com.bulent.smartnote.ui.editor.ADD_PAGE_CONFIRM_TAG
 import com.bulent.smartnote.ui.editor.ADD_PAGE_TAG
+import com.bulent.smartnote.ui.editor.ERASER_TOOL_TAG
+import com.bulent.smartnote.ui.editor.PEN_TOOL_TAG
 import com.bulent.smartnote.ui.editor.HIGHLIGHT_TAG
 import com.bulent.smartnote.ui.editor.INK_SURFACE_TAG
 import com.bulent.smartnote.ui.editor.RECOGNIZED_TEXT_TAG
@@ -185,6 +187,26 @@ class MainActivityTest {
                     start = centerLeft + Offset(40f, 0f),
                     end = centerRight - Offset(40f, 0f),
                     durationMillis = 120,
+                )
+            }
+            if (awaitStrokeCount(expectedCount)) return
+        }
+        waitForText("$expectedCount çizgi")
+    }
+
+    /**
+     * Silgi aracı seçiliyken dikey bir sürükleme yapar; yatay çizilen çizginin üzerinden geçer.
+     * Çizgi sayısı beklenen değere inene kadar sınırlı kez yeniden denenir.
+     */
+    private fun eraseStroke(expectedCount: Int) {
+        repeat(MAX_DRAW_ATTEMPTS) {
+            if (hasStrokeCount(expectedCount)) return
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag(INK_SURFACE_TAG).performTouchInput {
+                swipe(
+                    start = topCenter + Offset(0f, 120f),
+                    end = bottomCenter - Offset(0f, 120f),
+                    durationMillis = 160,
                 )
             }
             if (awaitStrokeCount(expectedCount)) return
@@ -436,6 +458,25 @@ class MainActivityTest {
         composeRule.onNodeWithTag(UNDO_TAG).performClick()
 
         waitForText("1 çizgi")
+    }
+
+    @Test
+    fun silgiCizimiSilerVeGeriAlGeriGetirir() {
+        createNotebook("Silgi")
+        openEditor("Silgi")
+        drawStroke(1)
+        waitForText("1 çizgi")
+
+        composeRule.onNodeWithTag(ERASER_TOOL_TAG).performClick()
+        eraseStroke(0)
+        waitForText("0 çizgi")
+
+        composeRule.onNodeWithTag(UNDO_TAG).performClick()
+        waitForText("1 çizgi")
+
+        composeRule.onNodeWithTag(PEN_TOOL_TAG).performClick()
+        drawStroke(2)
+        waitForText("2 çizgi")
     }
 
     @Test

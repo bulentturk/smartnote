@@ -31,4 +31,15 @@ interface StrokeDao {
 
     @Query("UPDATE `stroke` SET `deleted_at` = :timestamp WHERE `id` = :id")
     fun softDelete(id: StrokeId, timestamp: Long)
+
+    /** Silgiyle silinen çizimleri tek işlemde işaretler; etkilenen satır sayısını döner. */
+    @Query(
+        "UPDATE `stroke` SET `deleted_at` = :timestamp " +
+            "WHERE `id` IN (:ids) AND `deleted_at` IS NULL",
+    )
+    fun softDeleteAll(ids: List<StrokeId>, timestamp: Long): Int
+
+    /** Silgiyle yapılan silmeyi geri alır (geri al düğmesi). */
+    @Query("UPDATE `stroke` SET `deleted_at` = NULL WHERE `id` IN (:ids)")
+    fun restoreAll(ids: List<StrokeId>): Int
 }

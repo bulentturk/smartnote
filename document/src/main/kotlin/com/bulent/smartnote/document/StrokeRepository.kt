@@ -42,4 +42,15 @@ class StrokeRepository(private val strokeDao: StrokeDao) {
         strokeDao.softDelete(strokeId, now)
         return true
     }
+
+    /**
+     * Silgiyle silinen çizimleri tek işlemde işaretler. Zaten silinmiş çizimler etkilenmez;
+     * dönen değer gerçekten silinen çizim sayısıdır.
+     */
+    fun delete(strokeIds: Collection<StrokeId>, now: Long = System.currentTimeMillis()): Int =
+        if (strokeIds.isEmpty()) 0 else strokeDao.softDeleteAll(strokeIds.toList(), now)
+
+    /** Silgiyle yapılan silmeyi geri alır; dönen değer geri getirilen çizim sayısıdır. */
+    fun restore(strokeIds: Collection<StrokeId>): Int =
+        if (strokeIds.isEmpty()) 0 else strokeDao.restoreAll(strokeIds.toList())
 }

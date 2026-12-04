@@ -45,12 +45,15 @@
 
     <string name="editor_title">Sayfa</string>
     <string name="action_undo">Geri al</string>
+    <string name="action_pen">Kalem</string>
+    <string name="action_eraser">Silgi</string>
     <string name="action_add_page">Sayfa ekle</string>
     <string name="action_change_template">Şablon</string>
     <string name="dialog_add_page_title">Yeni sayfa</string>
     <string name="dialog_change_template_title">Sayfa şablonu</string>
     <string name="template_imported_locked">İçe aktarılmış zeminin şablonu değiştirilemez.</string>
     <string name="editor_hint">Kalemle yazmaya başla</string>
+    <string name="editor_hint_eraser">Silgiyle çizgi sil</string>
     <string name="editor_typed_text_title">Not metni</string>
     <string name="quick_note_title">Hızlı not</string>
     <string name="quick_note_title_field">Başlık (isteğe bağlı)</string>

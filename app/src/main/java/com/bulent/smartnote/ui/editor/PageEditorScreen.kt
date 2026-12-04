@@ -5,9 +5,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -48,8 +50,9 @@ import kotlinx.coroutines.withContext
  * Sayfa düzenleyici: mürekkep yüzeyi, geri al ve el yazısını metne dönüştürme. Kalemle yazılan
  * çizimler vektörel stroke olarak kaydedilir; tanıma cihazda yapılır ve sonuç sayfayla birlikte
  * saklanır. Arama sonucundan gelindiyse eşleşen bölge mürekkebin üzerine çerçeveyle çizilir.
- * Araç seçimi (kurşun/fosforlu), silgi, seçim ve yakınlaştırma sonraki adımlardadır; bu yüzden
- * arayüzde karşılığı olmayan düğme yoktur.
+ * Üst soldaki araç seçici kalem ile silgi arasında geçiş yapar; silgi yoluna yaklaşan çizimler
+ * silinir. Fırça çeşitleri, seçim ve yakınlaştırma sonraki adımlardadır; bu yüzden arayüzde
+ * karşılığı olmayan düğme yoktur.
  */
 @Composable
 fun PageEditorScreen(
@@ -102,7 +105,7 @@ fun PageEditorScreen(
                     }
                     TextButton(
                         onClick = { viewModel.undo() },
-                        enabled = state.strokes.isNotEmpty(),
+                        enabled = state.canUndo,
                         modifier = Modifier.testTag(UNDO_TAG),
                     ) {
                         Text(stringResource(R.string.action_undo))
@@ -154,10 +157,32 @@ fun PageEditorScreen(
                     nextZ = state.nextZ,
                     onStrokeFinished = viewModel::onStrokeFinished,
                     backgroundColor = Color.Transparent,
+                    erasing = state.tool == EditorTool.ERASER,
+                    onStrokesErased = viewModel::eraseStrokes,
                     modifier = Modifier
                         .fillMaxSize()
                         .testTag(INK_SURFACE_TAG),
                 )
+                Card(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(12.dp),
+                ) {
+                    Row {
+                        ToolButton(
+                            label = stringResource(R.string.action_pen),
+                            selected = state.tool == EditorTool.PEN,
+                            onClick = { viewModel.selectTool(EditorTool.PEN) },
+                            tag = PEN_TOOL_TAG,
+                        )
+                        ToolButton(
+                            label = stringResource(R.string.action_eraser),
+                            selected = state.tool == EditorTool.ERASER,
+                            onClick = { viewModel.selectTool(EditorTool.ERASER) },
+                            tag = ERASER_TOOL_TAG,
+                        )
+                    }
+                }
                 state.typedText?.takeIf { it.isNotBlank() }?.let { text ->
                     Card(
                         modifier = Modifier
@@ -200,7 +225,13 @@ fun PageEditorScreen(
                 }
                 if (state.strokes.isEmpty() && state.typedText.isNullOrBlank()) {
                     Text(
-                        text = stringResource(R.string.editor_hint),
+                        text = stringResource(
+                            if (state.tool == EditorTool.ERASER) {
+                                R.string.editor_hint_eraser
+                            } else {
+                                R.string.editor_hint
+                            },
+                        ),
                         modifier = Modifier.align(Alignment.Center),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
@@ -276,6 +307,28 @@ fun PageEditorScreen(
                 viewModel.changeTemplate(template)
             },
         )
+    }
+}
+
+@Composable
+private fun ToolButton(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    tag: String,
+) {
+    TextButton(
+        onClick = onClick,
+        colors = ButtonDefaults.textButtonColors(
+            containerColor = if (selected) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                Color.Transparent
+            },
+        ),
+        modifier = Modifier.testTag(tag),
+    ) {
+        Text(label)
     }
 }
 
@@ -377,6 +430,8 @@ const val TAG = "screen-editor"
 const val INK_SURFACE_TAG = "ink-surface"
 const val HIGHLIGHT_TAG = "search-highlight"
 const val UNDO_TAG = "action-undo"
+const val PEN_TOOL_TAG = "tool-pen"
+const val ERASER_TOOL_TAG = "tool-eraser"
 const val ADD_PAGE_TAG = "action-add-page"
 const val ADD_PAGE_CONFIRM_TAG = "action-add-page-confirm"
 const val TEMPLATE_ACTION_TAG = "action-change-template"

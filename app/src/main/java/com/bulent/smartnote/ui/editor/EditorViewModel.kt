@@ -9,6 +9,7 @@ import com.bulent.smartnote.core.model.Page
 import com.bulent.smartnote.core.model.PageId
 import com.bulent.smartnote.core.model.PageTemplate
 import com.bulent.smartnote.core.model.Stroke
+import com.bulent.smartnote.core.model.StrokeId
 import com.bulent.smartnote.document.NotebookRepository
 import com.bulent.smartnote.document.PageRepository
 import com.bulent.smartnote.document.RecognitionRepository
@@ -39,6 +40,12 @@ enum class RecognitionError {
     FAILED,
 }
 
+/** Düzenleyicideki etkin araç: kalem çizer, silgi çizimleri siler. */
+enum class EditorTool {
+    PEN,
+    ERASER,
+}
+
 data class EditorUiState(
     val loading: Boolean = true,
     val notebookTitle: String = "",
@@ -53,6 +60,9 @@ data class EditorUiState(
     val backgroundRef: String? = null,
     val strokes: List<Stroke> = emptyList(),
     val nextZ: Int = 0,
+    val tool: EditorTool = EditorTool.PEN,
+    /** Geri alınacak bir işlem var mı: son çizim veya silgiyle silinen çizimler. */
+    val canUndo: Boolean = false,
     val recognizing: Boolean = false,
     val addingPage: Boolean = false,
     val changingTemplate: Boolean = false,
@@ -92,6 +102,9 @@ class EditorViewModel(
 
     /** Çizim kaydı ile geri almanın sırasını korur; geri alma başka bir çizimi kaldıramaz. */
     private val writeLock = Mutex()
+
+    /** Silgiyle en son silinen çizimler; geri al bunları geri getirir. */
+    private var lastErased: Set<StrokeId>? = null
 
     init {
         viewModelScope.launch {
@@ -194,16 +207,59 @@ class EditorViewModel(
             backgroundRef = opened.backgroundRef,
             strokes = opened.strokes,
             nextZ = opened.nextZ,
+            tool = _state.value.tool,
+            canUndo = opened.strokes.isNotEmpty(),
             recognizedText = opened.recognizedText,
             highlight = highlight,
         )
+        lastErased = null
+    }
+
+    /** Aracı değiştirir; seçim oturum boyunca sayfa değişse de korunur. */
+    fun selectTool(tool: EditorTool) {
+        _state.update { it.copy(tool = tool) }
     }
 
     /** Kalem kalkınca üretilen vektörel çizim kalıcı olarak yazılır. */
     fun onStrokeFinished(stroke: Stroke) {
+        lastErased = null
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 writeLock.withLock { inkRepository.save(stroke) }
+            }
+            publish()
+        }
+    }
+
+    /**
+     * Silginin dokunduğu çizimleri kaldırır. Çizimler görünümde hemen düşülür, veritabanına
+     * yazılır ve sayfanın tanıma sonucu geçersiz olduğu için arama indeksinden de temizlenir.
+     */
+    fun eraseStrokes(strokeIds: Set<StrokeId>) {
+        val id = pageId ?: return
+        if (strokeIds.isEmpty()) return
+        val snapshot = _state.value
+        val remaining = snapshot.strokes.filterNot { it.id in strokeIds }
+        if (remaining.size == snapshot.strokes.size) return
+        lastErased = strokeIds
+        _state.update {
+            it.copy(
+                strokes = remaining,
+                nextZ = (remaining.maxOfOrNull { stroke -> stroke.z } ?: -1) + 1,
+                canUndo = true,
+                recognizedText = null,
+                recognitionError = null,
+            )
+        }
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                writeLock.withLock {
+                    val deleted = inkRepository.delete(strokeIds)
+                    if (deleted > 0) {
+                        recognitions.deleteByPage(id)
+                        search.replaceSource(id, SearchSource.INK, text = "")
+                    }
+                }
             }
             publish()
         }
@@ -216,6 +272,19 @@ class EditorViewModel(
     fun undo() {
         val id = pageId ?: return
         val snapshot = _state.value
+        val erased = lastErased
+        if (erased != null) {
+            // Son işlem silgiyse geri al onu geri getirir; çizimler yeniden yüklenir.
+            lastErased = null
+            _state.update { it.copy(canUndo = it.strokes.isNotEmpty(), recognitionError = null) }
+            viewModelScope.launch {
+                withContext(Dispatchers.IO) {
+                    writeLock.withLock { inkRepository.restore(erased) }
+                }
+                publish()
+            }
+            return
+        }
         val last = snapshot.strokes.lastOrNull() ?: return
         val remaining = snapshot.strokes.dropLast(1)
         // Arayüz beklemeden güncellenir; veritabanı işi bitince publish() gerçek durumu doğrular.
@@ -223,6 +292,7 @@ class EditorViewModel(
             it.copy(
                 strokes = remaining,
                 nextZ = (remaining.maxOfOrNull { stroke -> stroke.z } ?: -1) + 1,
+                canUndo = remaining.isNotEmpty(),
                 recognizedText = null,
                 recognitionError = null,
             )
@@ -319,7 +389,13 @@ class EditorViewModel(
         val (loaded, nextZ) = withContext(Dispatchers.IO) {
             inkRepository.listByPage(id) to inkRepository.nextZ(id)
         }
-        _state.update { it.copy(strokes = loaded, nextZ = nextZ) }
+        _state.update {
+            it.copy(
+                strokes = loaded,
+                nextZ = nextZ,
+                canUndo = loaded.isNotEmpty() || lastErased != null,
+            )
+        }
     }
 
     override fun onCleared() {

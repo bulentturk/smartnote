@@ -21,10 +21,12 @@ import androidx.compose.ui.input.pointer.HistoricalChange
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
 import com.bulent.smartnote.core.model.BrushPreset
 import com.bulent.smartnote.core.model.LayerId
 import com.bulent.smartnote.core.model.PageId
 import com.bulent.smartnote.core.model.Stroke
+import com.bulent.smartnote.core.model.StrokeId
 import com.bulent.smartnote.core.model.StrokePoint
 
 /**
@@ -38,6 +40,9 @@ import com.bulent.smartnote.core.model.StrokePoint
  *
  * Basınç, çizgi kalınlığını segment bazında değiştirir; basınç bilgisi olmayan
  * işaretçilerde (fare, parmak) sabit kalınlık kullanılır.
+ *
+ * [erasing] açıkken (veya S Pen'in silgi ucuyla) dokunuş çizim üretmez; silgi yoluna
+ * [eraserRadiusDp] kadar yaklaşan çizimler [onStrokesErased] ile bildirilir.
  */
 @Composable
 fun InkSurface(
@@ -49,18 +54,25 @@ fun InkSurface(
     onStrokeFinished: (Stroke) -> Unit,
     modifier: Modifier = Modifier,
     backgroundColor: Color = Color.White,
+    erasing: Boolean = false,
+    eraserRadiusDp: Float = 18f,
+    onStrokesErased: (Set<StrokeId>) -> Unit = {},
     palmFilter: PalmFilter = remember { PalmFilter() },
 ) {
     var livePoints by remember { mutableStateOf<List<StrokePoint>>(emptyList()) }
+    var eraserPath by remember { mutableStateOf<List<StrokePoint>>(emptyList()) }
     // nextZ her çizimden sonra değişir; pointerInput anahtarına konursa jest işleyicisi yeniden
     // başlar ve hemen başlayan sıradaki çizim kaybolabilir. Güncel değer burada okunur.
     val latestNextZ = rememberUpdatedState(nextZ)
+    val latestStrokes = rememberUpdatedState(strokes)
+    val latestErasing = rememberUpdatedState(erasing)
 
     Box(modifier = modifier.background(backgroundColor)) {
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
                 .pointerInput(preset, pageId, layerId) {
+                    val eraserRadiusPx = eraserRadiusDp.dp.toPx()
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val tool = down.type.toPointerTool()
@@ -68,6 +80,34 @@ fun InkSurface(
                             return@awaitEachGesture
                         }
                         if (tool == PointerTool.STYLUS) palmFilter.onStylusDown(down.uptimeMillis)
+
+                        if (latestErasing.value || tool == PointerTool.ERASER) {
+                            val erasePath = mutableListOf(down.toSample(tool).toEraserPoint())
+                            eraserPath = erasePath.toList()
+                            val erasePointerId = down.id
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes
+                                    .firstOrNull { it.id == erasePointerId } ?: break
+                                if (!change.pressed) {
+                                    change.consume()
+                                    break
+                                }
+                                if (palmFilter.shouldAccept(tool, change.uptimeMillis)) {
+                                    erasePath += change.toSample(tool).toEraserPoint()
+                                    change.consume()
+                                }
+                                eraserPath = erasePath.toList()
+                            }
+                            val hits = EraserMatcher.hitStrokeIds(
+                                strokes = latestStrokes.value,
+                                path = erasePath,
+                                radiusPx = eraserRadiusPx,
+                            )
+                            eraserPath = emptyList()
+                            if (hits.isNotEmpty()) onStrokesErased(hits)
+                            return@awaitEachGesture
+                        }
 
                         val builder = StrokeBuilder(
                             pageId = pageId,
@@ -118,6 +158,17 @@ fun InkSurface(
                     opacity = stroke.opacity,
                 )
             }
+            if (eraserPath.isNotEmpty()) {
+                // Silgi geri bildirimi: yolun üzerinde yarı saydam leke.
+                val radius = eraserRadiusDp.dp.toPx()
+                eraserPath.forEach { point ->
+                    drawCircle(
+                        color = Color(0x33FF5252),
+                        radius = radius,
+                        center = Offset(point.x, point.y),
+                    )
+                }
+            }
             if (livePoints.isNotEmpty()) {
                 drawInk(
                     points = livePoints,
@@ -130,6 +181,8 @@ fun InkSurface(
         }
     }
 }
+
+private fun InkSample.toEraserPoint(): StrokePoint = StrokePoint(x = x, y = y)
 
 private fun PointerType.toPointerTool(): PointerTool = when (this) {
     PointerType.Stylus -> PointerTool.STYLUS

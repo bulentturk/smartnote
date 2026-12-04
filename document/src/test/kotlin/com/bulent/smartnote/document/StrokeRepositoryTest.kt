@@ -85,6 +85,32 @@ class StrokeRepositoryTest {
     }
 
     @Test
+    fun silgiSecilenCizimleriToplucaVeTekIslemdeSilinir() {
+        repository.save(stroke(z = 1))
+        repository.save(stroke(z = 2))
+        repository.save(stroke(z = 3))
+
+        val deleted = repository.delete(
+            listOf(StrokeId.of("stroke-1"), StrokeId.of("stroke-3"), StrokeId.of("yok")),
+        )
+
+        assertEquals(2, deleted)
+        assertEquals(listOf(2), repository.listByPage(pageId).map { it.z })
+    }
+
+    @Test
+    fun silinenCizimlerGeriGetirilebilir() {
+        repository.save(stroke(z = 1))
+        repository.save(stroke(z = 2))
+        val ids = listOf(StrokeId.of("stroke-1"), StrokeId.of("stroke-2"))
+        repository.delete(ids)
+        assertEquals(0, repository.countByPage(pageId))
+
+        assertEquals(2, repository.restore(ids))
+        assertEquals(listOf(1, 2), repository.listByPage(pageId).map { it.z })
+    }
+
+    @Test
     fun geriAlinanCizimSilinmezIsaretlenir() {
         repository.save(stroke(z = 0))
 
@@ -116,5 +142,29 @@ private class FakeStrokeDao : StrokeDao {
 
     override fun softDelete(id: StrokeId, timestamp: Long) {
         rows[id]?.let { rows[id] = it.copy(deletedAt = timestamp) }
+    }
+
+    override fun softDeleteAll(ids: List<StrokeId>, timestamp: Long): Int {
+        var affected = 0
+        ids.forEach { id ->
+            val row = rows[id]
+            if (row != null && row.deletedAt == null) {
+                rows[id] = row.copy(deletedAt = timestamp)
+                affected++
+            }
+        }
+        return affected
+    }
+
+    override fun restoreAll(ids: List<StrokeId>): Int {
+        var affected = 0
+        ids.forEach { id ->
+            val row = rows[id]
+            if (row != null && row.deletedAt != null) {
+                rows[id] = row.copy(deletedAt = null)
+                affected++
+            }
+        }
+        return affected
     }
 }
