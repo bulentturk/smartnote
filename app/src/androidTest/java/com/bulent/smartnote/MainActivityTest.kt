@@ -39,7 +39,9 @@ import com.bulent.smartnote.ui.editor.TEMPLATE_ACTION_TAG
 import com.bulent.smartnote.ui.editor.TEMPLATE_CHANGE_CONFIRM_TAG
 import com.bulent.smartnote.ui.editor.TEMPLATE_TAG_PREFIX
 import com.bulent.smartnote.ui.editor.UNDO_TAG
+import com.bulent.smartnote.ui.library.FAVORITE_TAG_PREFIX
 import com.bulent.smartnote.ui.library.FIELD_TITLE_TAG
+import com.bulent.smartnote.ui.library.NOTEBOOK_TAG_PREFIX
 import com.bulent.smartnote.ui.library.PDF_ACTION_TAG
 import com.bulent.smartnote.ui.library.TAG as LIBRARY_TAG
 import com.bulent.smartnote.ui.pdf.TAG as PDF_TAG
@@ -59,9 +61,11 @@ import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.AfterClass
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
-import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -532,6 +536,77 @@ class MainActivityTest {
         composeRule.onNodeWithText("Yalnızca Wi-Fi ile indir").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag(BACKUP_CREATE_TAG).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag(BACKUP_RESTORE_TAG).assertIsDisplayed()
+    }
+
+    @Test
+    fun defterFavoriyeAlinincaListeBasinaGecerVeDurumSaklanir() {
+        createNotebook("Favori testi")
+        createNotebook("Yeni defter")
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val ids = runBlocking {
+            withContext(Dispatchers.IO) {
+                DatabaseProvider.get(context).notebookDao().listVisible()
+                    .associate { it.title to it.id }
+            }
+        }
+        val favoriteId = ids.getValue("Favori testi")
+        val newerId = ids.getValue("Yeni defter")
+        val favoriteTag = FAVORITE_TAG_PREFIX + favoriteId.value
+        val notebookTag = NOTEBOOK_TAG_PREFIX + favoriteId.value
+        val newerTag = NOTEBOOK_TAG_PREFIX + newerId.value
+
+        // İki defter aynı milisaniyede oluşturulsa bile "daha yeni" sırası belirgin olsun.
+        runBlocking {
+            withContext(Dispatchers.IO) {
+                val dao = DatabaseProvider.get(context).notebookDao()
+                dao.update(dao.findById(favoriteId)!!.copy(updatedAt = 1_000L))
+                dao.update(dao.findById(newerId)!!.copy(updatedAt = 2_000L))
+            }
+        }
+
+        composeRule.onNodeWithTag(favoriteTag).performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithContentDescription("Favorilerden çıkar")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitUntil(timeoutMillis = 5_000) { isBefore(notebookTag, newerTag) }
+        assertTrue(
+            "Favori defter listenin başına geçmeli",
+            isBefore(notebookTag, newerTag),
+        )
+        assertTrue(
+            "Favori durumu veritabanına yazılmalı",
+            runBlocking {
+                withContext(Dispatchers.IO) {
+                    DatabaseProvider.get(context).notebookDao().findById(favoriteId)!!.isFavorite
+                }
+            },
+        )
+
+        composeRule.onNodeWithTag(favoriteTag).performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithContentDescription("Favorilere ekle")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitUntil(timeoutMillis = 5_000) { isBefore(newerTag, notebookTag) }
+        assertTrue(
+            "Favorilik kaldırılınca daha yeni defter öne geçmeli",
+            isBefore(newerTag, notebookTag),
+        )
+        assertFalse(
+            "Favori durumu kaldırılınca veritabanına yazılmalı",
+            runBlocking {
+                withContext(Dispatchers.IO) {
+                    DatabaseProvider.get(context).notebookDao().findById(favoriteId)!!.isFavorite
+                }
+            },
+        )
+    }
+
+    private fun isBefore(firstTag: String, secondTag: String): Boolean {
+        val first = composeRule.onNodeWithTag(firstTag).fetchSemanticsNode().boundsInRoot
+        val second = composeRule.onNodeWithTag(secondTag).fetchSemanticsNode().boundsInRoot
+        return first.top < second.top || (first.top == second.top && first.left < second.left)
     }
 
     @Test

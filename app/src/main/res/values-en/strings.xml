@@ -33,6 +33,8 @@
     <string name="action_save">Save</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_move_to_trash">Move to trash</string>
+    <string name="action_add_favorite">Add to favorites</string>
+    <string name="action_remove_favorite">Remove from favorites</string>
     <string name="action_import">Import</string>
     <string name="import_done">Document imported</string>
     <string name="import_failed">Could not import the document</string>

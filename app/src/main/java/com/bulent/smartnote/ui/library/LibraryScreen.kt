@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -21,6 +23,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
@@ -242,6 +245,9 @@ private fun LibraryScreenContent(
                         summary = summary,
                         onOpen = { onOpenNotebook(summary.notebook.id) },
                         onMoveToTrash = { viewModel.onMoveToTrash(summary.notebook.id) },
+                        onToggleFavorite = { favorite ->
+                            viewModel.onToggleFavorite(summary.notebook.id, favorite)
+                        },
                     )
                 }
             }
@@ -264,8 +270,9 @@ private fun NotebookItem(
     summary: NotebookSummary,
     onOpen: () -> Unit,
     onMoveToTrash: () -> Unit,
+    onToggleFavorite: (Boolean) -> Unit,
 ) {
-    Column {
+    Column(modifier = Modifier.testTag(NOTEBOOK_TAG_PREFIX + summary.notebook.id.value)) {
         NotebookCard(
             title = summary.notebook.title,
             subtitle = pluralStringResource(
@@ -275,11 +282,34 @@ private fun NotebookItem(
             ),
             onClick = onOpen,
         )
-        TextButton(
-            onClick = onMoveToTrash,
-            modifier = Modifier.align(Alignment.End),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.action_move_to_trash))
+            IconButton(
+                onClick = { onToggleFavorite(!summary.notebook.isFavorite) },
+                modifier = Modifier.testTag(FAVORITE_TAG_PREFIX + summary.notebook.id.value),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Star,
+                    contentDescription = stringResource(
+                        if (summary.notebook.isFavorite) {
+                            R.string.action_remove_favorite
+                        } else {
+                            R.string.action_add_favorite
+                        },
+                    ),
+                    tint = if (summary.notebook.isFavorite) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
+            TextButton(onClick = onMoveToTrash) {
+                Text(stringResource(R.string.action_move_to_trash))
+            }
         }
     }
 }
@@ -338,6 +368,8 @@ const val FIELD_TITLE_TAG = "field-notebook-title"
 const val PDF_ACTION_TAG = "action-pdf"
 const val QUICK_NOTE_ACTION_TAG = "action-quick-note"
 const val IMPORT_ACTION_TAG = "action-import"
+const val FAVORITE_TAG_PREFIX = "favorite-"
+const val NOTEBOOK_TAG_PREFIX = "notebook-"
 
 private fun Context.findComponentActivity(): ComponentActivity? {
     var current: Context? = this

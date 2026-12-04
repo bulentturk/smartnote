@@ -71,6 +71,13 @@ class LibraryViewModel(
         }
     }
 
+    fun onToggleFavorite(id: NotebookId, favorite: Boolean) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { notebooks.setFavorite(id, favorite) }
+            refresh()
+        }
+    }
+
     fun onImport(uri: Uri) {
         if (_state.value.importing) return
         viewModelScope.launch {

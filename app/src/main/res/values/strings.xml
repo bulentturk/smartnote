@@ -33,6 +33,8 @@
     <string name="action_save">Kaydet</string>
     <string name="action_cancel">İptal</string>
     <string name="action_move_to_trash">Çöpe taşı</string>
+    <string name="action_add_favorite">Favorilere ekle</string>
+    <string name="action_remove_favorite">Favorilerden çıkar</string>
     <string name="action_import">İçe aktar</string>
     <string name="import_done">Belge içe aktarıldı</string>
     <string name="import_failed">Belge içe aktarılamadı</string>

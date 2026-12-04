@@ -38,6 +38,9 @@ interface NotebookDao {
     @Query("UPDATE `notebook` SET `deleted_at` = NULL, `updated_at` = :timestamp WHERE `id` = :id")
     fun restoreFromTrash(id: NotebookId, timestamp: Long)
 
+    @Query("UPDATE `notebook` SET `is_favorite` = :favorite WHERE `id` = :id")
+    fun setFavorite(id: NotebookId, favorite: Boolean)
+
     @Query("DELETE FROM `notebook` WHERE `id` = :id")
     fun deleteById(id: NotebookId)
 

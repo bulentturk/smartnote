@@ -11,6 +11,7 @@ import com.bulent.smartnote.core.model.NotebookId
 import com.bulent.smartnote.core.model.PageId
 import com.bulent.smartnote.core.model.PageTemplate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -251,6 +252,40 @@ class DocumentRepositoryTest {
     }
 
     @Test
+    fun favoriDurumuSaklanir() {
+        val summary = createNotebook()
+        val id = summary.notebook.id
+
+        notebooks.setFavorite(id, true)
+        assertTrue(notebooks.find(id)!!.isFavorite)
+
+        notebooks.setFavorite(id, false)
+        assertFalse(notebooks.find(id)!!.isFavorite)
+    }
+
+    @Test
+    fun favorilerListeBasinaSiralanirVeKendiIciSiraKorunur() {
+        val oldest = createNotebook(title = "Eski favori", now = 100L)
+        val newer = createNotebook(title = "Yeni", now = 200L)
+        val newestFavorite = createNotebook(title = "Yeni favori", now = 300L)
+
+        notebooks.setFavorite(oldest.notebook.id, true)
+        notebooks.setFavorite(newestFavorite.notebook.id, true)
+
+        assertEquals(
+            listOf("Yeni favori", "Eski favori", "Yeni"),
+            notebooks.listVisible().map { it.notebook.title },
+        )
+
+        notebooks.setFavorite(newestFavorite.notebook.id, false)
+
+        assertEquals(
+            listOf("Eski favori", "Yeni favori", "Yeni"),
+            notebooks.listVisible().map { it.notebook.title },
+        )
+    }
+
+    @Test
     fun kaliciSilmeDefteriKaldirir() {
         val summary = createNotebook()
 
@@ -288,6 +323,10 @@ private class FakeNotebookDao : NotebookDao {
 
     override fun restoreFromTrash(id: NotebookId, timestamp: Long) {
         rows[id]?.let { rows[id] = it.copy(deletedAt = null, updatedAt = timestamp) }
+    }
+
+    override fun setFavorite(id: NotebookId, favorite: Boolean) {
+        rows[id]?.let { rows[id] = it.copy(isFavorite = favorite) }
     }
 
     override fun deleteById(id: NotebookId) {

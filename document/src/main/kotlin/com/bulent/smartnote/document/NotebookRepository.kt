@@ -20,14 +20,18 @@ class NotebookRepository(
     private val pageDao: PageDao,
 ) {
 
-    /** Kütüphanede görünen defterler (çöp ve arşiv hariç), en son güncellenen önce. */
+    /**
+     * Kütüphanede görünen defterler (çöp ve arşiv hariç): favoriler önce, her grubun içinde
+     * en son güncellenen önce. Sıralama burada tutulur; böylece yenileme ve içe aktarma
+     * yolları aynı kuralı kullanır.
+     */
     fun listVisible(): List<NotebookSummary> =
         notebookDao.listVisible().map { entity ->
             NotebookSummary(
                 notebook = entity.toModel(),
                 pageCount = pageDao.countByNotebook(entity.id),
             )
-        }
+        }.sortedByDescending { it.notebook.isFavorite }
 
     /** Geri dönüşüm kutusundaki defterler. */
     fun listTrash(): List<NotebookSummary> =
@@ -54,6 +58,9 @@ class NotebookRepository(
 
     fun restore(id: NotebookId, now: Long = System.currentTimeMillis()) =
         notebookDao.restoreFromTrash(id, now)
+
+    fun setFavorite(id: NotebookId, favorite: Boolean) =
+        notebookDao.setFavorite(id, favorite)
 
     /** Kalıcı silme; sayfa/katman/mürekkep satırları yabancı anahtar CASCADE ile silinir. */
     fun deletePermanently(id: NotebookId) = notebookDao.deleteById(id)
