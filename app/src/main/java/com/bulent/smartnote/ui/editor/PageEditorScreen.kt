@@ -50,9 +50,10 @@ import kotlinx.coroutines.withContext
  * Sayfa düzenleyici: mürekkep yüzeyi, geri al ve el yazısını metne dönüştürme. Kalemle yazılan
  * çizimler vektörel stroke olarak kaydedilir; tanıma cihazda yapılır ve sonuç sayfayla birlikte
  * saklanır. Arama sonucundan gelindiyse eşleşen bölge mürekkebin üzerine çerçeveyle çizilir.
- * Üst soldaki araç seçici kalem ile silgi arasında geçiş yapar; silgi yoluna yaklaşan çizimler
- * silinir. Fırça çeşitleri, seçim ve yakınlaştırma sonraki adımlardadır; bu yüzden arayüzde
- * karşılığı olmayan düğme yoktur.
+ * Üst soldaki araç seçici kalem, silgi ve kement arasında geçiş yapar; silgi yoluna yaklaşan
+ * çizimler silinir, kementle seçilen çizimler sürüklenerek taşınır veya üst sağdaki düğmeyle
+ * silinir. Fırça çeşitleri ve yakınlaştırma sonraki adımlardadır; bu yüzden arayüzde karşılığı
+ * olmayan düğme yoktur.
  */
 @Composable
 fun PageEditorScreen(
@@ -159,6 +160,10 @@ fun PageEditorScreen(
                     backgroundColor = Color.Transparent,
                     erasing = state.tool == EditorTool.ERASER,
                     onStrokesErased = viewModel::eraseStrokes,
+                    lassoMode = state.tool == EditorTool.LASSO,
+                    selectedStrokeIds = state.selectedStrokeIds,
+                    onLassoFinished = viewModel::lassoSelect,
+                    onSelectionMoved = viewModel::moveSelection,
                     modifier = Modifier
                         .fillMaxSize()
                         .testTag(INK_SURFACE_TAG),
@@ -181,6 +186,45 @@ fun PageEditorScreen(
                             onClick = { viewModel.selectTool(EditorTool.ERASER) },
                             tag = ERASER_TOOL_TAG,
                         )
+                        ToolButton(
+                            label = stringResource(R.string.action_select),
+                            selected = state.tool == EditorTool.LASSO,
+                            onClick = { viewModel.selectTool(EditorTool.LASSO) },
+                            tag = LASSO_TOOL_TAG,
+                        )
+                    }
+                }
+                if (state.selectedStrokeIds.isNotEmpty()) {
+                    Card(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(12.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = pluralStringResource(
+                                    R.plurals.selection_count,
+                                    state.selectedStrokeIds.size,
+                                    state.selectedStrokeIds.size,
+                                ),
+                                modifier = Modifier
+                                    .padding(start = 12.dp)
+                                    .testTag(SELECTION_COUNT_TAG),
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                            TextButton(
+                                onClick = { viewModel.deleteSelection() },
+                                modifier = Modifier.testTag(DELETE_SELECTION_TAG),
+                            ) {
+                                Text(stringResource(R.string.action_delete_selection))
+                            }
+                            TextButton(
+                                onClick = { viewModel.clearSelection() },
+                                modifier = Modifier.testTag(CLEAR_SELECTION_TAG),
+                            ) {
+                                Text(stringResource(R.string.action_clear_selection))
+                            }
+                        }
                     }
                 }
                 state.typedText?.takeIf { it.isNotBlank() }?.let { text ->
@@ -226,10 +270,10 @@ fun PageEditorScreen(
                 if (state.strokes.isEmpty() && state.typedText.isNullOrBlank()) {
                     Text(
                         text = stringResource(
-                            if (state.tool == EditorTool.ERASER) {
-                                R.string.editor_hint_eraser
-                            } else {
-                                R.string.editor_hint
+                            when (state.tool) {
+                                EditorTool.ERASER -> R.string.editor_hint_eraser
+                                EditorTool.LASSO -> R.string.editor_hint_lasso
+                                EditorTool.PEN -> R.string.editor_hint
                             },
                         ),
                         modifier = Modifier.align(Alignment.Center),
@@ -432,6 +476,10 @@ const val HIGHLIGHT_TAG = "search-highlight"
 const val UNDO_TAG = "action-undo"
 const val PEN_TOOL_TAG = "tool-pen"
 const val ERASER_TOOL_TAG = "tool-eraser"
+const val LASSO_TOOL_TAG = "tool-lasso"
+const val SELECTION_COUNT_TAG = "selection-count"
+const val DELETE_SELECTION_TAG = "selection-delete"
+const val CLEAR_SELECTION_TAG = "selection-clear"
 const val ADD_PAGE_TAG = "action-add-page"
 const val ADD_PAGE_CONFIRM_TAG = "action-add-page-confirm"
 const val TEMPLATE_ACTION_TAG = "action-change-template"

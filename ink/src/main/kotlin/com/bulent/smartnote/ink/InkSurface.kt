@@ -14,14 +14,18 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke as StrokeStyle
 import androidx.compose.ui.input.pointer.HistoricalChange
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import com.bulent.smartnote.core.model.Bounds
 import com.bulent.smartnote.core.model.BrushPreset
 import com.bulent.smartnote.core.model.LayerId
 import com.bulent.smartnote.core.model.PageId
@@ -38,11 +42,15 @@ import com.bulent.smartnote.core.model.StrokePoint
  *   vektörel [Stroke] üretilip [onStrokeFinished] ile bildirilir. Raster görüntü üretilmez.
  * - Sayfa koordinatları yüzey pikselidir; yakınlaştırma/kaydırma sonraki adımdadır.
  *
+ * Modlar:
+ * - [erasing] açıkken (veya S Pen'in silgi ucuyla) dokunuş çizim üretmez; silgi yoluna
+ *   [eraserRadiusDp] kadar yaklaşan çizimler [onStrokesErased] ile bildirilir.
+ * - [lassoMode] açıkken serbest sürükleme kement çizer ve [onLassoFinished] ile poligonu verir;
+ *   seçili çizimlerin sınır kutusunun içinden başlayan sürükleme ise seçimi taşır ve parmak
+ *   kalkınca [onSelectionMoved] ile kaydırmayı bildirir.
+ *
  * Basınç, çizgi kalınlığını segment bazında değiştirir; basınç bilgisi olmayan
  * işaretçilerde (fare, parmak) sabit kalınlık kullanılır.
- *
- * [erasing] açıkken (veya S Pen'in silgi ucuyla) dokunuş çizim üretmez; silgi yoluna
- * [eraserRadiusDp] kadar yaklaşan çizimler [onStrokesErased] ile bildirilir.
  */
 @Composable
 fun InkSurface(
@@ -57,15 +65,23 @@ fun InkSurface(
     erasing: Boolean = false,
     eraserRadiusDp: Float = 18f,
     onStrokesErased: (Set<StrokeId>) -> Unit = {},
+    lassoMode: Boolean = false,
+    selectedStrokeIds: Set<StrokeId> = emptySet(),
+    onLassoFinished: (List<StrokePoint>) -> Unit = {},
+    onSelectionMoved: (Float, Float) -> Unit = { _, _ -> },
     palmFilter: PalmFilter = remember { PalmFilter() },
 ) {
     var livePoints by remember { mutableStateOf<List<StrokePoint>>(emptyList()) }
     var eraserPath by remember { mutableStateOf<List<StrokePoint>>(emptyList()) }
+    var lassoPath by remember { mutableStateOf<List<StrokePoint>>(emptyList()) }
+    var dragDelta by remember { mutableStateOf(Offset.Zero) }
     // nextZ her çizimden sonra değişir; pointerInput anahtarına konursa jest işleyicisi yeniden
     // başlar ve hemen başlayan sıradaki çizim kaybolabilir. Güncel değer burada okunur.
     val latestNextZ = rememberUpdatedState(nextZ)
     val latestStrokes = rememberUpdatedState(strokes)
     val latestErasing = rememberUpdatedState(erasing)
+    val latestLassoMode = rememberUpdatedState(lassoMode)
+    val latestSelection = rememberUpdatedState(selectedStrokeIds)
 
     Box(modifier = modifier.background(backgroundColor)) {
         Canvas(
@@ -106,6 +122,57 @@ fun InkSurface(
                             )
                             eraserPath = emptyList()
                             if (hits.isNotEmpty()) onStrokesErased(hits)
+                            return@awaitEachGesture
+                        }
+
+                        if (latestLassoMode.value) {
+                            val selectionBounds = selectionBounds(
+                                latestStrokes.value,
+                                latestSelection.value,
+                            )
+                            if (selectionBounds != null &&
+                                selectionBounds.contains(down.position.x, down.position.y)
+                            ) {
+                                val pointerId = down.id
+                                var last = down.position
+                                dragDelta = Offset.Zero
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes
+                                        .firstOrNull { it.id == pointerId } ?: break
+                                    if (!change.pressed) {
+                                        change.consume()
+                                        break
+                                    }
+                                    dragDelta += change.position - last
+                                    last = change.position
+                                    change.consume()
+                                }
+                                val delta = dragDelta
+                                dragDelta = Offset.Zero
+                                if (delta != Offset.Zero) onSelectionMoved(delta.x, delta.y)
+                                return@awaitEachGesture
+                            }
+
+                            val polygon = mutableListOf(down.toSample(tool).toEraserPoint())
+                            lassoPath = polygon.toList()
+                            val lassoPointerId = down.id
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes
+                                    .firstOrNull { it.id == lassoPointerId } ?: break
+                                if (!change.pressed) {
+                                    change.consume()
+                                    break
+                                }
+                                if (palmFilter.shouldAccept(tool, change.uptimeMillis)) {
+                                    polygon += change.toSample(tool).toEraserPoint()
+                                    change.consume()
+                                }
+                                lassoPath = polygon.toList()
+                            }
+                            lassoPath = emptyList()
+                            onLassoFinished(polygon.toList())
                             return@awaitEachGesture
                         }
 
@@ -150,12 +217,54 @@ fun InkSurface(
                     }
                 },
         ) {
+            val shift = dragDelta
             strokes.forEach { stroke ->
+                val selected = stroke.id in selectedStrokeIds
+                val points = if (selected && shift != Offset.Zero) {
+                    stroke.points.map { point ->
+                        point.copy(x = point.x + shift.x, y = point.y + shift.y)
+                    }
+                } else {
+                    stroke.points
+                }
                 drawInk(
-                    points = stroke.points,
+                    points = points,
                     color = Color(stroke.colorArgb),
                     baseWidthPx = stroke.widthPx * density,
                     opacity = stroke.opacity,
+                )
+            }
+            if (selectedStrokeIds.isNotEmpty()) {
+                selectionBounds(strokes, selectedStrokeIds)?.let { bounds ->
+                    drawSelectionBounds(
+                        left = bounds.left + shift.x,
+                        top = bounds.top + shift.y,
+                        right = bounds.right + shift.x,
+                        bottom = bounds.bottom + shift.y,
+                    )
+                }
+            }
+            if (lassoPath.size >= 2) {
+                val color = Color(0x993F51B5)
+                for (index in 1 until lassoPath.size) {
+                    val start = lassoPath[index - 1]
+                    val end = lassoPath[index]
+                    drawLine(
+                        color = color,
+                        start = Offset(start.x, start.y),
+                        end = Offset(end.x, end.y),
+                        strokeWidth = 2f * density,
+                        cap = StrokeCap.Round,
+                    )
+                }
+                val first = lassoPath.first()
+                val last = lassoPath.last()
+                drawLine(
+                    color = color,
+                    start = Offset(last.x, last.y),
+                    end = Offset(first.x, first.y),
+                    strokeWidth = 2f * density,
+                    cap = StrokeCap.Round,
                 )
             }
             if (eraserPath.isNotEmpty()) {
@@ -180,6 +289,42 @@ fun InkSurface(
             }
         }
     }
+}
+
+/** Seçili çizimlerin sınır kutusu; seçim boşsa `null`. */
+internal fun selectionBounds(
+    strokes: List<Stroke>,
+    selectedStrokeIds: Set<StrokeId>,
+): Bounds? {
+    if (selectedStrokeIds.isEmpty()) return null
+    val points = strokes
+        .filter { it.id in selectedStrokeIds }
+        .flatMap { it.points }
+    return Bounds.of(points)
+}
+
+private fun Bounds.contains(x: Float, y: Float): Boolean =
+    x >= left && x <= right && y >= top && y <= bottom
+
+private fun DrawScope.drawSelectionBounds(
+    left: Float,
+    top: Float,
+    right: Float,
+    bottom: Float,
+) {
+    val width = (right - left).coerceAtLeast(1f)
+    val height = (bottom - top).coerceAtLeast(1f)
+    drawRect(
+        color = Color(0xCC3F51B5),
+        topLeft = Offset(left, top),
+        size = Size(width, height),
+        style = StrokeStyle(
+            width = 2f * density,
+            pathEffect = PathEffect.dashPathEffect(
+                floatArrayOf(10f * density, 8f * density),
+            ),
+        ),
+    )
 }
 
 private fun InkSample.toEraserPoint(): StrokePoint = StrokePoint(x = x, y = y)

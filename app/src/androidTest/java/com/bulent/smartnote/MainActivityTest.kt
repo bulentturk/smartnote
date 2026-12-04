@@ -31,8 +31,11 @@ import com.bulent.smartnote.recognition.FakeRecognizer
 import com.bulent.smartnote.ui.common.TEMPLATE_CHIP_TAG_PREFIX
 import com.bulent.smartnote.ui.editor.ADD_PAGE_CONFIRM_TAG
 import com.bulent.smartnote.ui.editor.ADD_PAGE_TAG
+import com.bulent.smartnote.ui.editor.DELETE_SELECTION_TAG
 import com.bulent.smartnote.ui.editor.ERASER_TOOL_TAG
+import com.bulent.smartnote.ui.editor.LASSO_TOOL_TAG
 import com.bulent.smartnote.ui.editor.PEN_TOOL_TAG
+import com.bulent.smartnote.ui.editor.SELECTION_COUNT_TAG
 import com.bulent.smartnote.ui.editor.HIGHLIGHT_TAG
 import com.bulent.smartnote.ui.editor.INK_SURFACE_TAG
 import com.bulent.smartnote.ui.editor.RECOGNIZED_TEXT_TAG
@@ -212,6 +215,33 @@ class MainActivityTest {
             if (awaitStrokeCount(expectedCount)) return
         }
         waitForText("$expectedCount çizgi")
+    }
+
+    /** Sayfa ortasındaki çizimleri içine alan bir kement (dörtgen) çizer. */
+    private fun lassoAroundCenter() {
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(INK_SURFACE_TAG).performTouchInput {
+            down(Offset(width * 0.15f, height * 0.35f))
+            moveTo(Offset(width * 0.85f, height * 0.35f))
+            moveTo(Offset(width * 0.85f, height * 0.65f))
+            moveTo(Offset(width * 0.15f, height * 0.65f))
+            moveTo(Offset(width * 0.15f, height * 0.35f))
+            up()
+        }
+    }
+
+    /** Defterin ilk sayfasındaki tüm çizim noktalarının ortalama y'si (taşımayı doğrular). */
+    private fun averageStrokeY(context: Context, title: String): Float = runBlocking {
+        withContext(Dispatchers.IO) {
+            val db = DatabaseProvider.get(context)
+            val notebook = db.notebookDao().listVisible().single { it.title == title }
+            val page = db.pageDao().listByNotebook(notebook.id).first()
+            db.strokeDao().listByPage(page.id)
+                .flatMap { it.points }
+                .map { it.y }
+                .average()
+                .toFloat()
+        }
     }
 
     private fun hasStrokeCount(count: Int): Boolean =
@@ -476,6 +506,40 @@ class MainActivityTest {
 
         composeRule.onNodeWithTag(PEN_TOOL_TAG).performClick()
         drawStroke(2)
+        waitForText("2 çizgi")
+    }
+
+    @Test
+    fun kementSecimiCizimleriTasirVeSilinenGeriAlinir() {
+        createNotebook("Kement")
+        openEditor("Kement")
+        drawStroke(1)
+        drawStroke(2)
+        waitForText("2 çizgi")
+
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val before = averageStrokeY(context, "Kement")
+
+        composeRule.onNodeWithTag(LASSO_TOOL_TAG).performClick()
+        lassoAroundCenter()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag(SELECTION_COUNT_TAG).fetchSemanticsNodes().isNotEmpty()
+        }
+        waitForText("2 seçili")
+
+        // Seçim sınır kutusunun içinden başlayan sürükleme seçimi taşır.
+        composeRule.onNodeWithTag(INK_SURFACE_TAG).performTouchInput {
+            swipe(start = center, end = center + Offset(0f, 200f), durationMillis = 200)
+        }
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            averageStrokeY(context, "Kement") > before + 150f
+        }
+        waitForText("2 çizgi")
+
+        composeRule.onNodeWithTag(DELETE_SELECTION_TAG).performClick()
+        waitForText("0 çizgi")
+
+        composeRule.onNodeWithTag(UNDO_TAG).performClick()
         waitForText("2 çizgi")
     }
 

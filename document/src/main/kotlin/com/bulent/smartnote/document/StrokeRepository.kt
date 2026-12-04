@@ -53,4 +53,21 @@ class StrokeRepository(private val strokeDao: StrokeDao) {
     /** Silgiyle yapılan silmeyi geri alır; dönen değer geri getirilen çizim sayısıdır. */
     fun restore(strokeIds: Collection<StrokeId>): Int =
         if (strokeIds.isEmpty()) 0 else strokeDao.restoreAll(strokeIds.toList())
+
+    /**
+     * Taşınan çizimlerin noktalarını yazar; sınır kutusu ve nokta sayısı noktalardan türetilir.
+     * Dönen değer güncellenen çizim sayısıdır.
+     */
+    fun updatePoints(strokes: List<Stroke>): Int {
+        var updated = 0
+        strokes.forEach { stroke ->
+            updated += strokeDao.updateGeometry(
+                id = stroke.id,
+                points = stroke.points,
+                pointCount = stroke.pointCount,
+                bbox = stroke.bounds,
+            )
+        }
+        return updated
+    }
 }

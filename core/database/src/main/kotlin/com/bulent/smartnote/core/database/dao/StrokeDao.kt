@@ -5,8 +5,10 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.bulent.smartnote.core.database.entity.StrokeEntity
+import com.bulent.smartnote.core.model.Bounds
 import com.bulent.smartnote.core.model.PageId
 import com.bulent.smartnote.core.model.StrokeId
+import com.bulent.smartnote.core.model.StrokePoint
 
 @Dao
 interface StrokeDao {
@@ -42,4 +44,16 @@ interface StrokeDao {
     /** Silgiyle yapılan silmeyi geri alır (geri al düğmesi). */
     @Query("UPDATE `stroke` SET `deleted_at` = NULL WHERE `id` IN (:ids)")
     fun restoreAll(ids: List<StrokeId>): Int
+
+    /** Taşınan çizimin noktalarını ve bundan türeyen alanları günceller. */
+    @Query(
+        "UPDATE `stroke` SET `points` = :points, `point_count` = :pointCount, `bbox` = :bbox " +
+            "WHERE `id` = :id AND `deleted_at` IS NULL",
+    )
+    fun updateGeometry(
+        id: StrokeId,
+        points: List<StrokePoint>,
+        pointCount: Int,
+        bbox: Bounds?,
+    ): Int
 }

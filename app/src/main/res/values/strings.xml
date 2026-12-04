@@ -47,6 +47,9 @@
     <string name="action_undo">Geri al</string>
     <string name="action_pen">Kalem</string>
     <string name="action_eraser">Silgi</string>
+    <string name="action_select">Seçim</string>
+    <string name="action_delete_selection">Sil</string>
+    <string name="action_clear_selection">Bırak</string>
     <string name="action_add_page">Sayfa ekle</string>
     <string name="action_change_template">Şablon</string>
     <string name="dialog_add_page_title">Yeni sayfa</string>
@@ -54,6 +57,7 @@
     <string name="template_imported_locked">İçe aktarılmış zeminin şablonu değiştirilemez.</string>
     <string name="editor_hint">Kalemle yazmaya başla</string>
     <string name="editor_hint_eraser">Silgiyle çizgi sil</string>
+    <string name="editor_hint_lasso">Seçmek için çizimlerin etrafını çiz</string>
     <string name="editor_typed_text_title">Not metni</string>
     <string name="quick_note_title">Hızlı not</string>
     <string name="quick_note_title_field">Başlık (isteğe bağlı)</string>
@@ -110,6 +114,11 @@
     <string name="model_action_delete">Sil</string>
     <string name="model_wifi_required">Model indirmek için Wi-Fi bağlantısı gerekli</string>
     <string name="model_download_failed">Model indirilemedi</string>
+
+    <plurals name="selection_count">
+        <item quantity="one">%1$d seçili</item>
+        <item quantity="other">%1$d seçili</item>
+    </plurals>
 
     <plurals name="stroke_count">
         <item quantity="one">%1$d çizgi</item>

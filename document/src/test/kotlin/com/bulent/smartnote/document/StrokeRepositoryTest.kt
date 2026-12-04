@@ -2,6 +2,7 @@ package com.bulent.smartnote.document
 
 import com.bulent.smartnote.core.database.dao.StrokeDao
 import com.bulent.smartnote.core.database.entity.StrokeEntity
+import com.bulent.smartnote.core.model.Bounds
 import com.bulent.smartnote.core.model.BrushPreset
 import com.bulent.smartnote.core.model.LayerId
 import com.bulent.smartnote.core.model.PageId
@@ -111,6 +112,30 @@ class StrokeRepositoryTest {
     }
 
     @Test
+    fun tasinanCiziminNoktalariVeSinirKutusuGuncellenir() {
+        repository.save(stroke(z = 1))
+        val original = repository.listByPage(pageId).single()
+        val moved = original.copy(
+            points = original.points.map { it.copy(x = it.x + 50f, y = it.y + 25f) },
+        )
+
+        assertEquals(1, repository.updatePoints(listOf(moved)))
+
+        val stored = repository.listByPage(pageId).single()
+        assertEquals(moved.points, stored.points)
+        assertEquals(moved.bounds, dao.rows.getValue(moved.id).bbox)
+    }
+
+    @Test
+    fun silinmisCiziminNoktalariGuncellenmez() {
+        repository.save(stroke(z = 1))
+        val original = repository.listByPage(pageId).single()
+        repository.delete(listOf(original.id))
+
+        assertEquals(0, repository.updatePoints(listOf(original)))
+    }
+
+    @Test
     fun geriAlinanCizimSilinmezIsaretlenir() {
         repository.save(stroke(z = 0))
 
@@ -154,6 +179,18 @@ private class FakeStrokeDao : StrokeDao {
             }
         }
         return affected
+    }
+
+    override fun updateGeometry(
+        id: StrokeId,
+        points: List<StrokePoint>,
+        pointCount: Int,
+        bbox: Bounds?,
+    ): Int {
+        val row = rows[id] ?: return 0
+        if (row.deletedAt != null) return 0
+        rows[id] = row.copy(points = points, pointCount = pointCount, bbox = bbox)
+        return 1
     }
 
     override fun restoreAll(ids: List<StrokeId>): Int {
