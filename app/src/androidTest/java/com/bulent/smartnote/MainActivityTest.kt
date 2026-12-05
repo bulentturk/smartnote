@@ -217,9 +217,13 @@ class MainActivityTest {
             if (hasStrokeCount(expectedCount)) return
             composeRule.waitForIdle()
             composeRule.onNodeWithTag(INK_SURFACE_TAG).performTouchInput {
+                // Sürükleme sayfanın tam yüksekliğine uzanmamalı: yakınlaştırılmış görünümde
+                // düğüm ekrandan taştığı için sürüklemenin uçları görünür alanın dışına çıkıp
+                // çizime denk gelmiyor. Çizgi sayfanın ortasında olduğundan merkezden geçen
+                // kısa bir dikey sürükleme yeterli.
                 swipe(
-                    start = topCenter + Offset(0f, 120f),
-                    end = bottomCenter - Offset(0f, 120f),
+                    start = center + Offset(0f, -120f),
+                    end = center + Offset(0f, 120f),
                     durationMillis = 160,
                 )
             }
