@@ -40,11 +40,4 @@ class TrashViewModel(private val trash: TrashUseCase) : ViewModel() {
             refresh()
         }
     }
-
-    fun onDeletePermanently(id: NotebookId) {
-        viewModelScope.launch {
-            withContext(Dispatchers.IO) { trash.deletePermanently(id) }
-            refresh()
-        }
-    }
 }

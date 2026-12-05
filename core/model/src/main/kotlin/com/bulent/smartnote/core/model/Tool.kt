@@ -8,7 +8,6 @@ enum class Tool(val storageKey: String) {
     BALLPOINT("ballpoint"),
     PENCIL("pencil"),
     HIGHLIGHTER("highlighter"),
-    MARKER("marker"),
     FOUNTAIN("fountain"),
     ERASER("eraser"),
     ;

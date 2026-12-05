@@ -57,12 +57,6 @@ class SearchIndexer(private val searchDao: SearchDao) {
         removeDocs(pageId) { true }
     }
 
-    /** Sayfanın belgelerini verilenleri seçerek siler. */
-    fun replacePage(pageId: PageId, documents: List<SearchDocument>) {
-        removePage(pageId)
-        documents.forEach { index(it) }
-    }
-
     private inline fun removeDocs(pageId: PageId, predicate: (SearchDocEntity) -> Boolean) {
         searchDao.docsByPage(pageId)
             .filter(predicate)
