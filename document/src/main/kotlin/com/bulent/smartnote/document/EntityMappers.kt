@@ -1,10 +1,12 @@
 package com.bulent.smartnote.document
 
+import com.bulent.smartnote.core.database.entity.FolderEntity
 import com.bulent.smartnote.core.database.entity.LayerEntity
 import com.bulent.smartnote.core.database.entity.NotebookEntity
 import com.bulent.smartnote.core.database.entity.PageEntity
 import com.bulent.smartnote.core.database.entity.RecognitionResultEntity
 import com.bulent.smartnote.core.database.entity.StrokeEntity
+import com.bulent.smartnote.core.model.Folder
 import com.bulent.smartnote.core.model.Layer
 import com.bulent.smartnote.core.model.Notebook
 import com.bulent.smartnote.core.model.Page
@@ -42,6 +44,22 @@ internal fun Notebook.toEntity(): NotebookEntity = NotebookEntity(
     updatedAt = updatedAt,
     deletedAt = deletedAt,
     archivedAt = archivedAt,
+)
+
+internal fun FolderEntity.toModel(): Folder = Folder(
+    id = id,
+    title = title,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+    parentId = parentId,
+)
+
+internal fun Folder.toEntity(): FolderEntity = FolderEntity(
+    id = id,
+    title = title,
+    parentId = parentId,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
 )
 
 internal fun PageEntity.toModel(): Page = Page(

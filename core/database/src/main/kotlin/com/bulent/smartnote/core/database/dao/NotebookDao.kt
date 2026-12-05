@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import com.bulent.smartnote.core.database.entity.NotebookEntity
+import com.bulent.smartnote.core.model.FolderId
 import com.bulent.smartnote.core.model.NotebookId
 
 @Dao
@@ -40,6 +41,11 @@ interface NotebookDao {
 
     @Query("UPDATE `notebook` SET `is_favorite` = :favorite WHERE `id` = :id")
     fun setFavorite(id: NotebookId, favorite: Boolean)
+
+    @Query(
+        "UPDATE `notebook` SET `folder_id` = :folderId, `updated_at` = :timestamp WHERE `id` = :id",
+    )
+    fun setFolder(id: NotebookId, folderId: FolderId?, timestamp: Long)
 
     @Query("DELETE FROM `notebook` WHERE `id` = :id")
     fun deleteById(id: NotebookId)

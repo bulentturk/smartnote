@@ -1,6 +1,6 @@
 # ÖNERİLER — Takip Fikirleri Havuzu
 
-Son güncelleme: 2026-12-04 · Kaynak: geliştirme konuşmalarında çıkan "sırada ne var" fikirleri.
+Son güncelleme: 2026-12-06 · Kaynak: geliştirme konuşmalarında çıkan "sırada ne var" fikirleri.
 
 Bu dosya, ana yol haritasındaki ([ROADMAP.md](../ROADMAP.md)) adımların arasına sıkışan ve
 konuşmada kaybolabilecek fikirleri tek yerde tutar. Sıra **değer** sırasıdır; üstteki maddeler
@@ -11,7 +11,7 @@ kullanıcıya en çok fayda sağlayanlardır. Bir madde yapılınca ROADMAP'e i�
 | --- | --- | --- | --- |
 | 1 | İki parmakla pinch-zoom + pan | Şu an yakınlaştırma düğmelerle ve ayrı Kaydır aracıyla; yazarken tek hareketle yakınlaşmak tablette beklenen davranış | Tamam (2026-12-05) |
 | 2 | Fırça çeşitleri (kurşun kalem, fosforlu, dolma kalem) ve kalınlık seçici | S5'in kalanı; ders çalışırken fosforlu kalem sık kullanılıyor | Tamam (2026-12-05) |
-| 3 | Klasör yönetimi (oluştur, taşı, iç içe klasör) | Veritabanında klasör var, arayüzü yok; defter sayısı artınca kütüphane kullanılamaz hale geliyor (S0/S4 kalanı) | Açık |
+| 3 | Klasör yönetimi (oluştur, taşı, iç içe klasör) | Veritabanında klasör var, arayüzü yok; defter sayısı artınca kütüphane kullanılamaz hale geliyor (S0/S4 kalanı) | Tamam (2026-12-06) |
 | 4 | Kalıcı silme ve çöp kutusunu boşaltma | Çöp kutusundan çıkış yok, depolama süresiz büyüyor | Açık |
 | 5 | Seçili sayfa(ları) dışa aktarma | Tüm defteri değil, sadece gereken sayfayı PDF/görsel olarak paylaşmak için (S8 kalanı) | Tamam (2026-12-04) |
 | 6 | İmzalı, kurulabilir release APK | Faz 1'in açık "Kurulabilir APK" maddesi; paylaşım ve gerçek kullanım için gerekli | Açık |
@@ -27,6 +27,7 @@ kullanıcıya en çok fayda sağlayanlardır. Bir madde yapılınca ROADMAP'e i�
 
 ## Tamamlananlar
 
+- Klasör yönetimi: oluşturma, iç içe klasör, defter taşıma ve klasör gezinmesi (2026-12-06)
 - Fırça çeşitleri (kalem, kurşun kalem, fosforlu, dolma kalem) ve ince/orta/kalın uç seçici (2026-12-05)
 - İki parmakla pinch-zoom ve kaydırma (2026-12-05)
 - Silgi + Kalem/Silgi araç seçici (2026-12-04)

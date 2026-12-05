@@ -66,6 +66,45 @@ class MigrationTest {
     }
 
     @Test
+    fun v6danV7yeGocKlasorTablosunuEklerVeVeriyiKorur() {
+        val name = "migration-6-7.db"
+        helper.createDatabase(name, 6).use { v6 ->
+            v6.execSQL(
+                "INSERT INTO `notebook` (`id`, `title`, `kind`, `is_encrypted`, `is_favorite`, " +
+                    "`created_at`, `updated_at`) VALUES ('nb-eski', 'Eski defter', 'paged', 0, 0, 1, 1)",
+            )
+        }
+
+        val migrated = helper.runMigrationsAndValidate(name, 7, true, MIGRATION_6_7)
+
+        migrated.query(
+            "SELECT `title` FROM `notebook` WHERE `id` = 'nb-eski'",
+        ).use { cursor ->
+            assertTrue("v6 defteri göç sonrası korunmalı", cursor.moveToFirst())
+            assertEquals("Eski defter", cursor.getString(0))
+        }
+
+        migrated.execSQL(
+            "INSERT INTO `folder` (`id`, `title`, `parent_id`, `created_at`, `updated_at`) " +
+                "VALUES ('f-alt', 'Alt', 'f-ust', 20, 20)",
+        )
+        migrated.execSQL(
+            "INSERT INTO `folder` (`id`, `title`, `parent_id`, `created_at`, `updated_at`) " +
+                "VALUES ('f-ust', 'Üst', NULL, 10, 10)",
+        )
+        migrated.query(
+            "SELECT `title`, `parent_id` FROM `folder` ORDER BY `created_at`",
+        ).use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("Üst", cursor.getString(0))
+            assertTrue("Kök klasörün parent_id boş olmalı", cursor.isNull(1))
+            assertTrue(cursor.moveToNext())
+            assertEquals("Alt", cursor.getString(0))
+            assertEquals("f-ust", cursor.getString(1))
+        }
+    }
+
+    @Test
     fun v5denV6yeGocPlanTarihiniKorurVePlanSutununuEkler() {
         val name = "migration-5-6.db"
         helper.createDatabase(name, 5).use { v5 ->

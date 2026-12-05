@@ -8,6 +8,7 @@ import com.bulent.smartnote.core.database.entity.NotebookEntity
 import com.bulent.smartnote.core.database.entity.PageEntity
 import com.bulent.smartnote.core.model.LayerId
 import com.bulent.smartnote.core.model.NotebookId
+import com.bulent.smartnote.core.model.FolderId
 import com.bulent.smartnote.core.model.PageId
 import com.bulent.smartnote.core.model.PageTemplate
 import org.junit.Assert.assertEquals
@@ -286,6 +287,22 @@ class DocumentRepositoryTest {
     }
 
     @Test
+    fun defterKlasoreTasinirVeKokeGeriDoner() {
+        val summary = createNotebook()
+        val folderId = FolderId.of("f-ders")
+
+        notebooks.moveToFolder(summary.notebook.id, folderId, now = 400L)
+
+        assertEquals(folderId, notebooks.find(summary.notebook.id)!!.folderId)
+        assertEquals(400L, notebooks.find(summary.notebook.id)!!.updatedAt)
+
+        notebooks.moveToFolder(summary.notebook.id, null, now = 500L)
+
+        assertNull(notebooks.find(summary.notebook.id)!!.folderId)
+        assertEquals(500L, notebooks.find(summary.notebook.id)!!.updatedAt)
+    }
+
+    @Test
     fun kaliciSilmeDefteriKaldirir() {
         val summary = createNotebook()
 
@@ -327,6 +344,10 @@ private class FakeNotebookDao : NotebookDao {
 
     override fun setFavorite(id: NotebookId, favorite: Boolean) {
         rows[id]?.let { rows[id] = it.copy(isFavorite = favorite) }
+    }
+
+    override fun setFolder(id: NotebookId, folderId: FolderId?, timestamp: Long) {
+        rows[id]?.let { rows[id] = it.copy(folderId = folderId, updatedAt = timestamp) }
     }
 
     override fun deleteById(id: NotebookId) {

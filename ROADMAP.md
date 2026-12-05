@@ -1,6 +1,6 @@
 # ROADMAP — Geliştirme Yolu Haritası
 
-Son güncelleme: 2026-12-04 · Durum: Faz 0 tamam (M0 kapandı), Faz 1'de S1–S11 çekirdeği tamam
+Son güncelleme: 2026-12-06 · Durum: Faz 0 tamam (M0 kapandı), Faz 1'de S0–S11 çekirdeği tamam
 
 İşaretler: `[x]` depo içinde yapıldı · `[ ]` yapılmadı. **Hiçbir özellik gerçek cihazda doğrulanmadan tamamlandı sayılmaz.**
 
@@ -28,7 +28,7 @@ Araya sıkışan fikirler ve “sonra ne var” listesi: [docs/ONERILER.md](docs
 
 Adım adım plan, dosya sırası ve bitti kriterleri: [docs/PHASE1-PLAN.md](docs/PHASE1-PLAN.md).
 
-- [ ] S0 Ana ekran ve kütüphane (defter/klasör ızgarası, favoriler, son kullanılanlar)
+- [x] S0 Ana ekran ve kütüphane (defter/klasör ızgarası, favoriler, son kullanılanlar). **Klasör yönetimi tamam (2026-12-06):** kütüphanede klasör oluşturma, iç içe klasör, defteri klasöre taşıma ve klasörden köke çıkarma, klasör içinde gezinme ve geri dönüş çalışıyor; yeni defter ve içe aktarılan belge açık klasörde oluşturuluyor. Şema v7 `folder` tablosu + 6→7 göçü; 4 birim + 1 göç + 1 cihaz testi yeşil. Başlangıç ekranı kütüphane; "son kullanılanlar" sırası defterin güncellenme zamanına göre (favoriler önce)
 - [x] S1 `:core:model` — stroke nokta kodeki (sürüm 1, 14 baytlık sabit kayıt) + 14 birim testi yeşil (2026-12-02)
 - [x] S2 `:core:database` — Room 2.8.5 şeması v2 (6 varlık + FTS4 arama tablosu), v1→v2 göçü, 12 enstrümantasyon testi SM-X920'de yeşil (2026-12-02)
 - [x] S3 `:core:ui` + navigasyon — dört tema (açık/koyu/AMOLED/kâğıt), tipografi, `SmartnoteTopBar`/`EmptyState`/`NotebookCard`, gerçek rotalı `AppNavHost` (kütüphane ↔ ayarlar), TR/EN geçişi; 5 UI testi SM-X920'de yeşil (2026-12-02)

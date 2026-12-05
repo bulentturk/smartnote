@@ -56,7 +56,13 @@ import com.bulent.smartnote.ui.editor.TEMPLATE_TAG_PREFIX
 import com.bulent.smartnote.ui.editor.UNDO_TAG
 import com.bulent.smartnote.ui.editor.WIDTH_TAG_PREFIX
 import com.bulent.smartnote.ui.library.FAVORITE_TAG_PREFIX
+import com.bulent.smartnote.ui.library.FIELD_FOLDER_TITLE_TAG
 import com.bulent.smartnote.ui.library.FIELD_TITLE_TAG
+import com.bulent.smartnote.ui.library.FOLDER_BACK_TAG
+import com.bulent.smartnote.ui.library.FOLDER_TAG_PREFIX
+import com.bulent.smartnote.ui.library.MOVE_TARGET_TAG_PREFIX
+import com.bulent.smartnote.ui.library.MOVE_TO_FOLDER_TAG_PREFIX
+import com.bulent.smartnote.ui.library.NEW_FOLDER_TAG
 import com.bulent.smartnote.ui.library.NOTEBOOK_TAG_PREFIX
 import com.bulent.smartnote.ui.library.PDF_ACTION_TAG
 import com.bulent.smartnote.ui.library.TAG as LIBRARY_TAG
@@ -127,6 +133,7 @@ class MainActivityTest {
                     runBlocking {
                         withContext(Dispatchers.IO) {
                             DatabaseProvider.get(context).notebookDao().deleteAll()
+                            DatabaseProvider.get(context).folderDao().deleteAll()
                         }
                     }
                     // Tanıma akışı ağ ve model indirmesi gerektirmeden test edilir.
@@ -874,6 +881,75 @@ class MainActivityTest {
         val first = composeRule.onNodeWithTag(firstTag).fetchSemanticsNode().boundsInRoot
         val second = composeRule.onNodeWithTag(secondTag).fetchSemanticsNode().boundsInRoot
         return first.top < second.top || (first.top == second.top && first.left < second.left)
+    }
+
+    @Test
+    fun klasorOlusturulurDefterTasinirVeKlasorGezinmesiCalisir() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        createNotebook("Ders Notu")
+
+        composeRule.onNodeWithTag(NEW_FOLDER_TAG).performClick()
+        composeRule.onNodeWithTag(FIELD_FOLDER_TITLE_TAG).performTextInput("Dersler")
+        composeRule.onNodeWithText("Oluştur").performClick()
+        waitForText("Dersler")
+
+        val notebookId = notebookId(context, "Ders Notu")
+        val folderId = folderId(context, "Dersler")
+
+        // Defter kökten klasöre taşınır; kök listede artık görünmez.
+        composeRule.onNodeWithTag(MOVE_TO_FOLDER_TAG_PREFIX + notebookId).performClick()
+        composeRule.onNodeWithTag(MOVE_TARGET_TAG_PREFIX + folderId).performClick()
+        waitForTextGone("Ders Notu")
+        assertEquals(folderId, notebookFolderId(context, "Ders Notu"))
+
+        // Klasör açılınca taşınan defter içinde görünür.
+        composeRule.onNodeWithTag(FOLDER_TAG_PREFIX + folderId).performClick()
+        waitForText("Ders Notu")
+
+        // Klasör içinde oluşturulan klasör iç içe kalır.
+        composeRule.onNodeWithTag(NEW_FOLDER_TAG).performClick()
+        composeRule.onNodeWithTag(FIELD_FOLDER_TITLE_TAG).performTextInput("Alt klasör")
+        composeRule.onNodeWithText("Oluştur").performClick()
+        waitForText("Alt klasör")
+
+        composeRule.onNodeWithTag(FOLDER_BACK_TAG).performClick()
+        waitForTextGone("Ders Notu")
+        // Kökte yalnızca üst klasör görünür; alt klasör içine gizlenir.
+        waitForTextGone("Alt klasör")
+        assertEquals(folderId, folderParentId(context, "Alt klasör"))
+
+        composeRule.onNodeWithTag(FOLDER_TAG_PREFIX + folderId).performClick()
+        waitForText("Ders Notu")
+        waitForText("Alt klasör")
+        assertEquals(folderId, folderParentId(context, "Alt klasör"))
+    }
+
+    private fun notebookId(context: Context, title: String): String = runBlocking {
+        withContext(Dispatchers.IO) {
+            DatabaseProvider.get(context).notebookDao().listVisible()
+                .single { it.title == title }.id.value
+        }
+    }
+
+    private fun folderId(context: Context, title: String): String = runBlocking {
+        withContext(Dispatchers.IO) {
+            DatabaseProvider.get(context).folderDao().listAll()
+                .single { it.title == title }.id.value
+        }
+    }
+
+    private fun notebookFolderId(context: Context, title: String): String? = runBlocking {
+        withContext(Dispatchers.IO) {
+            DatabaseProvider.get(context).notebookDao().listVisible()
+                .single { it.title == title }.folderId?.value
+        }
+    }
+
+    private fun folderParentId(context: Context, title: String): String? = runBlocking {
+        withContext(Dispatchers.IO) {
+            DatabaseProvider.get(context).folderDao().listAll()
+                .single { it.title == title }.parentId?.value
+        }
     }
 
     @Test

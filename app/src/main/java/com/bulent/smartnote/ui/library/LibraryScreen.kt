@@ -13,12 +13,16 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
@@ -32,6 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -58,6 +63,8 @@ import com.bulent.smartnote.R
 import com.bulent.smartnote.core.ui.component.EmptyState
 import com.bulent.smartnote.core.ui.component.NotebookCard
 import com.bulent.smartnote.core.ui.component.SmartnoteTopBar
+import com.bulent.smartnote.core.model.Folder
+import com.bulent.smartnote.core.model.FolderId
 import com.bulent.smartnote.core.model.NotebookId
 import com.bulent.smartnote.core.model.PageTemplate
 import com.bulent.smartnote.document.NotebookSummary
@@ -140,6 +147,8 @@ private fun LibraryScreenContent(
         }
     }
     var showNewNotebookDialog by rememberSaveable { mutableStateOf(false) }
+    var showNewFolderDialog by rememberSaveable { mutableStateOf(false) }
+    var moveTarget by remember { mutableStateOf<NotebookSummary?>(null) }
 
     // Çöp kutusundan dönüşte liste kendiliğinden güncellensin.
     LifecycleResumeEffect(Unit) {
@@ -202,11 +211,25 @@ private fun LibraryScreenContent(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { showNewNotebookDialog = true }) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = stringResource(R.string.action_new_notebook),
-                )
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SmallFloatingActionButton(
+                    onClick = { showNewFolderDialog = true },
+                    modifier = Modifier.testTag(NEW_FOLDER_TAG),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Create,
+                        contentDescription = stringResource(R.string.action_new_folder),
+                    )
+                }
+                FloatingActionButton(onClick = { showNewNotebookDialog = true }) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = stringResource(R.string.action_new_notebook),
+                    )
+                }
             }
         },
     ) { innerPadding ->
@@ -220,7 +243,9 @@ private fun LibraryScreenContent(
                 CircularProgressIndicator()
             }
 
-            state.notebooks.isEmpty() -> Box(
+            state.notebooks.isEmpty() &&
+                state.visibleFolders.isEmpty() &&
+                state.currentFolderId == null -> Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
@@ -240,6 +265,30 @@ private fun LibraryScreenContent(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (state.currentFolderId != null) {
+                    item(key = "folder-breadcrumb") {
+                        FolderBreadcrumb(
+                            title = state.currentFolder?.title.orEmpty(),
+                            onBack = viewModel::onNavigateUp,
+                        )
+                    }
+                }
+                items(state.visibleFolders, key = { "folder-" + it.id.value }) { folder ->
+                    FolderItem(
+                        folder = folder,
+                        onOpen = { viewModel.onOpenFolder(folder.id) },
+                    )
+                }
+                if (state.notebooks.isEmpty() && state.currentFolderId != null) {
+                    item(key = "folder-empty") {
+                        Text(
+                            text = stringResource(R.string.library_folder_empty),
+                            modifier = Modifier.padding(8.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 items(state.notebooks, key = { it.notebook.id.value }) { summary ->
                     NotebookItem(
                         summary = summary,
@@ -248,6 +297,7 @@ private fun LibraryScreenContent(
                         onToggleFavorite = { favorite ->
                             viewModel.onToggleFavorite(summary.notebook.id, favorite)
                         },
+                        onMoveToFolder = { moveTarget = summary },
                     )
                 }
             }
@@ -263,6 +313,28 @@ private fun LibraryScreenContent(
             },
         )
     }
+
+    if (showNewFolderDialog) {
+        NewFolderDialog(
+            onDismiss = { showNewFolderDialog = false },
+            onConfirm = { title ->
+                showNewFolderDialog = false
+                viewModel.onCreateFolder(title)
+            },
+        )
+    }
+
+    moveTarget?.let { target ->
+        MoveToFolderDialog(
+            notebookTitle = target.notebook.title,
+            folders = state.folders,
+            onDismiss = { moveTarget = null },
+            onMove = { folderId ->
+                moveTarget = null
+                viewModel.onMoveToFolder(target.notebook.id, folderId)
+            },
+        )
+    }
 }
 
 @Composable
@@ -271,6 +343,7 @@ private fun NotebookItem(
     onOpen: () -> Unit,
     onMoveToTrash: () -> Unit,
     onToggleFavorite: (Boolean) -> Unit,
+    onMoveToFolder: () -> Unit,
 ) {
     Column(modifier = Modifier.testTag(NOTEBOOK_TAG_PREFIX + summary.notebook.id.value)) {
         NotebookCard(
@@ -307,10 +380,149 @@ private fun NotebookItem(
                     },
                 )
             }
-            TextButton(onClick = onMoveToTrash) {
-                Text(stringResource(R.string.action_move_to_trash))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(
+                    onClick = onMoveToFolder,
+                    modifier = Modifier.testTag(
+                        MOVE_TO_FOLDER_TAG_PREFIX + summary.notebook.id.value,
+                    ),
+                ) {
+                    Text(stringResource(R.string.action_move_to_folder))
+                }
+                TextButton(onClick = onMoveToTrash) {
+                    Text(stringResource(R.string.action_move_to_trash))
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun FolderItem(
+    folder: Folder,
+    onOpen: () -> Unit,
+) {
+    Column(modifier = Modifier.testTag(FOLDER_TAG_PREFIX + folder.id.value)) {
+        NotebookCard(
+            title = folder.title,
+            subtitle = stringResource(R.string.folder_subtitle),
+            onClick = onOpen,
+        )
+    }
+}
+
+/** Klasör içindeki listelerin üstünde geri dönüş satırı. */
+@Composable
+private fun FolderBreadcrumb(title: String, onBack: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextButton(
+            onClick = onBack,
+            modifier = Modifier.testTag(FOLDER_BACK_TAG),
+        ) {
+            Text(stringResource(R.string.action_back))
+        }
+        Text(
+            text = title,
+            modifier = Modifier.padding(start = 8.dp),
+            style = MaterialTheme.typography.titleMedium,
+        )
+    }
+}
+
+@Composable
+private fun NewFolderDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var title by rememberSaveable { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dialog_new_folder_title)) },
+        text = {
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it },
+                singleLine = true,
+                label = { Text(stringResource(R.string.field_folder_title)) },
+                modifier = Modifier.testTag(FIELD_FOLDER_TITLE_TAG),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(title) },
+                enabled = title.isNotBlank(),
+            ) {
+                Text(stringResource(R.string.action_create))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+/** Defteri taşımak için tüm klasörleri ve kökü listeler. */
+@Composable
+private fun MoveToFolderDialog(
+    notebookTitle: String,
+    folders: List<Folder>,
+    onDismiss: () -> Unit,
+    onMove: (FolderId?) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dialog_move_to_folder_title)) },
+        text = {
+            Column {
+                Text(
+                    text = notebookTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Column(
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .heightIn(max = 320.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    MoveTargetRow(
+                        label = stringResource(R.string.folder_root),
+                        tag = MOVE_TARGET_ROOT_TAG,
+                        onClick = { onMove(null) },
+                    )
+                    folders.forEach { folder ->
+                        MoveTargetRow(
+                            label = folder.title,
+                            tag = MOVE_TARGET_TAG_PREFIX + folder.id.value,
+                            onClick = { onMove(folder.id) },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun MoveTargetRow(label: String, tag: String, onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(tag),
+    ) {
+        Text(label)
     }
 }
 
@@ -370,6 +582,13 @@ const val QUICK_NOTE_ACTION_TAG = "action-quick-note"
 const val IMPORT_ACTION_TAG = "action-import"
 const val FAVORITE_TAG_PREFIX = "favorite-"
 const val NOTEBOOK_TAG_PREFIX = "notebook-"
+const val NEW_FOLDER_TAG = "action-new-folder"
+const val FIELD_FOLDER_TITLE_TAG = "field-folder-title"
+const val FOLDER_TAG_PREFIX = "folder-card-"
+const val FOLDER_BACK_TAG = "action-folder-back"
+const val MOVE_TO_FOLDER_TAG_PREFIX = "move-to-folder-"
+const val MOVE_TARGET_TAG_PREFIX = "move-target-"
+const val MOVE_TARGET_ROOT_TAG = "move-target-root"
 
 private fun Context.findComponentActivity(): ComponentActivity? {
     var current: Context? = this

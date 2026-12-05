@@ -2,6 +2,7 @@ package com.bulent.smartnote.document
 
 import com.bulent.smartnote.core.database.dao.NotebookDao
 import com.bulent.smartnote.core.database.dao.PageDao
+import com.bulent.smartnote.core.model.FolderId
 import com.bulent.smartnote.core.model.Notebook
 import com.bulent.smartnote.core.model.NotebookId
 
@@ -54,6 +55,10 @@ class NotebookRepository(
 
     fun setFavorite(id: NotebookId, favorite: Boolean) =
         notebookDao.setFavorite(id, favorite)
+
+    /** Defteri klasöre taşır; [folderId] `null` ise kütüphane köküne döner. */
+    fun moveToFolder(id: NotebookId, folderId: FolderId?, now: Long = System.currentTimeMillis()) =
+        notebookDao.setFolder(id, folderId, now)
 
     /** Kalıcı silme; sayfa/katman/mürekkep satırları yabancı anahtar CASCADE ile silinir. */
     fun deletePermanently(id: NotebookId) = notebookDao.deleteById(id)

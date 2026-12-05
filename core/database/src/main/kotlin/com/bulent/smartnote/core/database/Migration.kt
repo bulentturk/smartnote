@@ -17,6 +17,26 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * v3: `pdf_annotation` tablosu — PDF içerik parmak izi, sayfa indeksi ve z sırasıyla vektörel
  * açıklamalar. Açıklama noktaları `StrokePointCodec` BLOB'udur; mevcut tablolar değişmez.
  */
+/**
+ * Şema v6 → v7.
+ *
+ * v7: `folder` tablosu — iç içe klasörler `parent_id` ile kurulur. Defterlerin
+ * `folder_id` sütunu v1'den beri var; bu göç yalnızca sütunun işaret ettiği tabloyu ekler.
+ */
+val MIGRATION_6_7: Migration = object : Migration(6, 7) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            "CREATE TABLE IF NOT EXISTS `folder` (" +
+                "`id` TEXT NOT NULL, " +
+                "`title` TEXT NOT NULL, " +
+                "`parent_id` TEXT, " +
+                "`created_at` INTEGER NOT NULL, " +
+                "`updated_at` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`id`))",
+        )
+    }
+}
+
 val MIGRATION_5_6: Migration = object : Migration(5, 6) {
     override fun migrate(database: SupportSQLiteDatabase) {
         database.execSQL("ALTER TABLE `page` ADD COLUMN `planner_date` INTEGER")

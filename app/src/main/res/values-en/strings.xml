@@ -4,6 +4,14 @@
     <string name="library_title">Library</string>
     <string name="library_empty_title">Your library is empty</string>
     <string name="library_empty">No notebooks yet. Create your first one with the + button.</string>
+    <string name="action_new_folder">New folder</string>
+    <string name="dialog_new_folder_title">New folder</string>
+    <string name="field_folder_title">Folder name</string>
+    <string name="folder_subtitle">Folder</string>
+    <string name="library_folder_empty">No notebooks in this folder yet.</string>
+    <string name="action_move_to_folder">Move to folder</string>
+    <string name="dialog_move_to_folder_title">Move to folder</string>
+    <string name="folder_root">Library (root)</string>
     <string name="action_settings">Settings</string>
     <string name="action_back">Back</string>
     <string name="settings_title">Settings</string>

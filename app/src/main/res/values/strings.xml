@@ -4,6 +4,14 @@
     <string name="library_title">Kütüphane</string>
     <string name="library_empty_title">Kütüphane boş</string>
     <string name="library_empty">Henüz defter yok. Sağ alttaki + ile ilk defterini oluştur.</string>
+    <string name="action_new_folder">Yeni klasör</string>
+    <string name="dialog_new_folder_title">Yeni klasör</string>
+    <string name="field_folder_title">Klasör adı</string>
+    <string name="folder_subtitle">Klasör</string>
+    <string name="library_folder_empty">Bu klasörde henüz defter yok.</string>
+    <string name="action_move_to_folder">Klasöre taşı</string>
+    <string name="dialog_move_to_folder_title">Klasöre taşı</string>
+    <string name="folder_root">Kütüphane (kök)</string>
     <string name="action_settings">Ayarlar</string>
     <string name="action_back">Geri</string>
     <string name="settings_title">Ayarlar</string>
