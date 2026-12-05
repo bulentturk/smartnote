@@ -61,8 +61,9 @@ import kotlinx.coroutines.withContext
  * Üst soldaki araç seçici kalem, silgi, kement ve kaydırma arasında geçiş yapar; silgi yoluna
  * yaklaşan çizimler silinir, kementle seçilen çizimler sürüklenerek taşınır veya üst sağdaki
  * düğmeyle silinir, kaydırma aracı görünümü taşır. Alt ortadaki düğmeler yakınlaştırmayı
- * yönetir. Sayfa katmanı `graphicsLayer` ile ölçeklenir; işaretçi konumları Compose tarafından
- * sayfa koordinatına geri çevrildiği için silgi ve kement hesapları ölçekten etkilenmez.
+ * yönetir; iki parmakla da yakınlaştırılıp kaydırılabilir. Sayfa katmanı `graphicsLayer` ile
+ * ölçeklenir; işaretçi konumları Compose tarafından sayfa koordinatına geri çevrildiği için
+ * silgi ve kement hesapları ölçekten etkilenmez.
  */
 @Composable
 fun PageEditorScreen(
@@ -208,6 +209,17 @@ fun PageEditorScreen(
                                 transform = transform.panned(
                                     dx = dx,
                                     dy = dy,
+                                    width = viewportWidth,
+                                    height = viewportHeight,
+                                )
+                            },
+                            onTransform = { zoom, panX, panY, focalX, focalY ->
+                                transform = transform.pinched(
+                                    zoom = zoom,
+                                    panX = panX,
+                                    panY = panY,
+                                    focalX = focalX,
+                                    focalY = focalY,
                                     width = viewportWidth,
                                     height = viewportHeight,
                                 )

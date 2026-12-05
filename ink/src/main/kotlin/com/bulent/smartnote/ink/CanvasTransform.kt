@@ -32,6 +32,27 @@ data class CanvasTransform(
         ).clamped(width, height)
     }
 
+    /**
+     * İki parmaklı jesti uygular. [focalX]/[focalY] ve [panX]/[panY] sayfa (ölçek öncesi)
+     * koordinatındadır; işaretçi konumlarını Compose katmanın içinde sayfa koordinatına
+     * çevirdiği için önce ekran koordinatına dönüştürülür.
+     */
+    fun pinched(
+        zoom: Float,
+        panX: Float,
+        panY: Float,
+        focalX: Float,
+        focalY: Float,
+        width: Float,
+        height: Float,
+    ): CanvasTransform {
+        if (width <= 0f || height <= 0f) return this
+        val screenFocalX = scale * focalX + offsetX
+        val screenFocalY = scale * focalY + offsetY
+        return panned(panX * scale, panY * scale, width, height)
+            .zoomed(zoom, screenFocalX, screenFocalY, width, height)
+    }
+
     fun panned(dx: Float, dy: Float, width: Float, height: Float): CanvasTransform =
         if (width <= 0f || height <= 0f) {
             this

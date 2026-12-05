@@ -9,7 +9,7 @@ kullanıcıya en çok fayda sağlayanlardır. Bir madde yapılınca ROADMAP'e i�
 
 | # | Fikir | Neden değerli | Durum |
 | --- | --- | --- | --- |
-| 1 | İki parmakla pinch-zoom + pan | Şu an yakınlaştırma düğmelerle ve ayrı Kaydır aracıyla; yazarken tek hareketle yakınlaşmak tablette beklenen davranış | Açık |
+| 1 | İki parmakla pinch-zoom + pan | Şu an yakınlaştırma düğmelerle ve ayrı Kaydır aracıyla; yazarken tek hareketle yakınlaşmak tablette beklenen davranış | Tamam (2026-12-05) |
 | 2 | Fırça çeşitleri (kurşun kalem, fosforlu, dolma kalem) ve kalınlık seçici | S5'in kalanı; ders çalışırken fosforlu kalem sık kullanılıyor | Açık |
 | 3 | Klasör yönetimi (oluştur, taşı, iç içe klasör) | Veritabanında klasör var, arayüzü yok; defter sayısı artınca kütüphane kullanılamaz hale geliyor (S0/S4 kalanı) | Açık |
 | 4 | Kalıcı silme ve çöp kutusunu boşaltma | Çöp kutusundan çıkış yok, depolama süresiz büyüyor | Açık |
@@ -27,6 +27,7 @@ kullanıcıya en çok fayda sağlayanlardır. Bir madde yapılınca ROADMAP'e i�
 
 ## Tamamlananlar
 
+- İki parmakla pinch-zoom ve kaydırma (2026-12-05)
 - Silgi + Kalem/Silgi araç seçici (2026-12-04)
 - Kement seçimi, taşıma ve seçileni silme (2026-12-04)
 - Yakınlaştırma/kaydırma ve Kaydır aracı (2026-12-04)

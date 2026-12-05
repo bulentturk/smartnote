@@ -4,6 +4,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -20,7 +23,9 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke as StrokeStyle
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.HistoricalChange
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -49,6 +54,11 @@ import com.bulent.smartnote.core.model.StrokePoint
  *   seçili çizimlerin sınır kutusunun içinden başlayan sürükleme ise seçimi taşır ve parmak
  *   kalkınca [onSelectionMoved] ile kaydırmayı bildirir.
  * - [panMode] açıkken sürükleme çizim üretmez; [onPan] ile görünümü kaydırma deltası verir.
+ * - [onTransform] verilmişse iki parmak aynı anda basınca jest yakınlaştırma/kaydırma olarak
+ *   yürütülür; o ana kadarki yarım çizim, kement veya silme atılır.
+ *
+ * İki parmaklı jestte odak ve kaydırma **sayfa koordinatındadır** (katman ölçeği işaretçi
+ * konumlarına Compose tarafından uygulanır); ekran koordinatına çevirmek çağırana aittir.
  *
  * Basınç, çizgi kalınlığını segment bazında değiştirir; basınç bilgisi olmayan
  * işaretçilerde (fare, parmak) sabit kalınlık kullanılır.
@@ -72,6 +82,7 @@ fun InkSurface(
     onSelectionMoved: (Float, Float) -> Unit = { _, _ -> },
     panMode: Boolean = false,
     onPan: (Float, Float) -> Unit = { _, _ -> },
+    onTransform: ((zoom: Float, panX: Float, panY: Float, focalX: Float, focalY: Float) -> Unit)? = null,
     palmFilter: PalmFilter = remember { PalmFilter() },
 ) {
     var livePoints by remember { mutableStateOf<List<StrokePoint>>(emptyList()) }
@@ -85,6 +96,7 @@ fun InkSurface(
     val latestErasing = rememberUpdatedState(erasing)
     val latestLassoMode = rememberUpdatedState(lassoMode)
     val latestPanMode = rememberUpdatedState(panMode)
+    val latestOnTransform = rememberUpdatedState(onTransform)
     val latestSelection = rememberUpdatedState(selectedStrokeIds)
 
     Box(modifier = modifier.background(backgroundColor)) {
@@ -107,6 +119,10 @@ fun InkSurface(
                             val erasePointerId = down.id
                             while (true) {
                                 val event = awaitPointerEvent()
+                                if (takeOverAsPinch(event, latestOnTransform.value)) {
+                                    eraserPath = emptyList()
+                                    return@awaitEachGesture
+                                }
                                 val change = event.changes
                                     .firstOrNull { it.id == erasePointerId } ?: break
                                 if (!change.pressed) {
@@ -134,6 +150,7 @@ fun InkSurface(
                             var last = down.position
                             while (true) {
                                 val event = awaitPointerEvent()
+                                if (takeOverAsPinch(event, latestOnTransform.value)) return@awaitEachGesture
                                 val change = event.changes
                                     .firstOrNull { it.id == panPointerId } ?: break
                                 if (!change.pressed) {
@@ -161,6 +178,10 @@ fun InkSurface(
                                 dragDelta = Offset.Zero
                                 while (true) {
                                     val event = awaitPointerEvent()
+                                    if (takeOverAsPinch(event, latestOnTransform.value)) {
+                                        dragDelta = Offset.Zero
+                                        return@awaitEachGesture
+                                    }
                                     val change = event.changes
                                         .firstOrNull { it.id == pointerId } ?: break
                                     if (!change.pressed) {
@@ -182,6 +203,10 @@ fun InkSurface(
                             val lassoPointerId = down.id
                             while (true) {
                                 val event = awaitPointerEvent()
+                                if (takeOverAsPinch(event, latestOnTransform.value)) {
+                                    lassoPath = emptyList()
+                                    return@awaitEachGesture
+                                }
                                 val change = event.changes
                                     .firstOrNull { it.id == lassoPointerId } ?: break
                                 if (!change.pressed) {
@@ -211,6 +236,10 @@ fun InkSurface(
                         val pointerId = down.id
                         while (true) {
                             val event = awaitPointerEvent()
+                            if (takeOverAsPinch(event, latestOnTransform.value)) {
+                                livePoints = emptyList()
+                                return@awaitEachGesture
+                            }
                             val change = event.changes.firstOrNull { it.id == pointerId } ?: break
 
                             // Hızlı çizimde kaybolan ara noktalar: geçmiş örnekler sırayla eklenir.
@@ -311,6 +340,37 @@ fun InkSurface(
                 )
             }
         }
+    }
+}
+
+/**
+ * İki veya daha fazla parmak basılıysa jesti yakınlaştırma/kaydırma olarak devralır ve
+ * [onTransform] ile besler; parmak sayısı ikiye düşünce döner. Çağıran, yarım kalan çizimi,
+ * kementi veya silmeyi atmalıdır. Jest devralınmadıysa `false`.
+ */
+private suspend fun AwaitPointerEventScope.takeOverAsPinch(
+    event: PointerEvent,
+    onTransform: ((Float, Float, Float, Float, Float) -> Unit)?,
+): Boolean {
+    if (onTransform == null) return false
+    var pressedCount = event.changes.count { it.pressed }
+    if (pressedCount < 2) return false
+    event.changes.forEach { it.consume() }
+    while (true) {
+        val next = awaitPointerEvent()
+        next.changes.forEach { it.consume() }
+        val nextPressed = next.changes.count { it.pressed }
+        if (nextPressed < 2) return true
+        // Parmak sayısı değiştiği olayda mesafe oranı anlamsızdır; taban yenilenir.
+        if (nextPressed == pressedCount) {
+            val zoom = next.calculateZoom()
+            val pan = next.calculatePan()
+            val centroid = next.calculateCentroid()
+            if (centroid != Offset.Unspecified) {
+                onTransform(zoom, pan.x, pan.y, centroid.x, centroid.y)
+            }
+        }
+        pressedCount = nextPressed
     }
 }
 

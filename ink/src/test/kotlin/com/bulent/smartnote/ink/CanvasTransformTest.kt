@@ -79,10 +79,67 @@ class CanvasTransformTest {
     }
 
     @Test
+    fun ikiParmakYakinlastirmadaOdakYerindeKalir() {
+        val focalX = 120f
+        val focalY = 40f
+
+        val pinched = CanvasTransform().pinched(
+            zoom = 2f,
+            panX = 0f,
+            panY = 0f,
+            focalX = focalX,
+            focalY = focalY,
+            width = width,
+            height = height,
+        )
+
+        assertEquals(2f, pinched.scale, 0.001f)
+        assertEquals(focalX, pinched.screenX(focalX), 0.01f)
+        assertEquals(focalY, pinched.screenY(focalY), 0.01f)
+    }
+
+    @Test
+    fun ikiParmakKaydirmaOlcekleCarpar() {
+        val zoomed = CanvasTransform(scale = 2f, offsetX = -100f, offsetY = -50f)
+
+        val moved = zoomed.pinched(
+            zoom = 1f,
+            panX = 10f,
+            panY = 10f,
+            focalX = 50f,
+            focalY = 25f,
+            width = width,
+            height = height,
+        )
+
+        assertEquals(2f, moved.scale, 0.001f)
+        assertEquals(-80f, moved.offsetX, 0.001f)
+        assertEquals(-30f, moved.offsetY, 0.001f)
+    }
+
+    @Test
+    fun ikiParmakJestAltSinirinAltinaInmez() {
+        val pinched = CanvasTransform().pinched(
+            zoom = 0.5f,
+            panX = 0f,
+            panY = 0f,
+            focalX = 100f,
+            focalY = 50f,
+            width = width,
+            height = height,
+        )
+
+        assertEquals(CanvasTransform.MIN_SCALE, pinched.scale, 0.001f)
+        assertEquals(0f, pinched.offsetX, 0.001f)
+        assertEquals(0f, pinched.offsetY, 0.001f)
+    }
+
+    @Test
     fun sifirBoyutluGorunumDurumuDegistirmez() {
         val transform = CanvasTransform(scale = 2f, offsetX = -10f)
         assertEquals(transform, transform.zoomed(2f, 0f, 0f, 0f, 0f))
         assertEquals(transform, transform.panned(10f, 10f, 0f, 0f))
+        assertEquals(transform, transform.pinched(2f, 10f, 10f, 0f, 0f, 0f, 0f))
         assertFalse(CanvasTransform().isZoomed)
     }
 }

@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -580,6 +581,40 @@ class MainActivityTest {
             swipe(start = center, end = center + Offset(300f, 300f), durationMillis = 200)
         }
         waitForText("1 çizgi")
+
+        composeRule.onNodeWithTag(ZOOM_RESET_TAG).performClick()
+        waitForText("100%")
+    }
+
+    /** İki parmakla sayfayı dışa doğru açarak yakınlaştırır. */
+    private fun pinchOut() {
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(INK_SURFACE_TAG).performTouchInput {
+            down(0, center - Offset(80f, 0f))
+            down(1, center + Offset(80f, 0f))
+            moveTo(0, center - Offset(240f, 0f))
+            moveTo(1, center + Offset(240f, 0f))
+            up(0)
+            up(1)
+        }
+    }
+
+    @Test
+    fun ikiParmaklaYakinlastirilirVeCizimUretilmez() {
+        createNotebook("Pinch")
+        openEditor("Pinch")
+        waitForText("0 çizgi")
+        composeRule.onNodeWithTag(ZOOM_RESET_TAG).assertIsNotEnabled()
+
+        pinchOut()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("100%").fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.onNodeWithTag(ZOOM_RESET_TAG).assertIsEnabled()
+
+        // İki parmaklı jest çizim üretmemeli.
+        waitForText("0 çizgi")
 
         composeRule.onNodeWithTag(ZOOM_RESET_TAG).performClick()
         waitForText("100%")
