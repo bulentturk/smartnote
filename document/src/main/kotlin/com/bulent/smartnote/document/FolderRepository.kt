@@ -35,4 +35,37 @@ class FolderRepository(
         folderDao.insert(folder.toEntity())
         return folder
     }
+
+    /** Klasör adını değiştirir; başlık kırpılır, boş başlık reddedilir. */
+    fun rename(
+        id: FolderId,
+        title: String,
+        now: Long = System.currentTimeMillis(),
+    ): Folder? {
+        val existing = folderDao.findById(id) ?: return null
+        val cleanTitle = title.trim()
+        require(cleanTitle.isNotEmpty()) { "Klasör başlığı boş olamaz" }
+
+        val renamed = existing.copy(title = cleanTitle, updatedAt = now)
+        folderDao.insert(renamed)
+        return renamed.toModel()
+    }
+
+    /**
+     * [id] klasörünün alt klasörlerini [newParentId] altına bağlar. Klasör silinirken
+     * kullanılır: alt klasörler ve içerikleri korunur, ağaç kopmaz.
+     */
+    fun reparentChildren(
+        id: FolderId,
+        newParentId: FolderId?,
+        now: Long = System.currentTimeMillis(),
+    ) {
+        folderDao.listAll()
+            .filter { it.parentId == id }
+            .forEach { child ->
+                folderDao.insert(child.copy(parentId = newParentId, updatedAt = now))
+            }
+    }
+
+    fun delete(id: FolderId) = folderDao.deleteById(id)
 }

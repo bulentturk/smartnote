@@ -3,6 +3,7 @@ package com.bulent.smartnote.data
 import com.bulent.smartnote.core.database.SmartnoteDatabase
 import com.bulent.smartnote.document.CreateNotebookUseCase
 import com.bulent.smartnote.document.CreatePageUseCase
+import com.bulent.smartnote.document.DeleteFolderUseCase
 import com.bulent.smartnote.document.FolderRepository
 import com.bulent.smartnote.document.NotebookRepository
 import com.bulent.smartnote.document.PageRepository
@@ -33,6 +34,7 @@ class DocumentContainer(database: SmartnoteDatabase) {
     val createPage = CreatePageUseCase(pages)
     val reorderPages = ReorderPagesUseCase(pages)
     val trash = TrashUseCase(notebooks)
+    val deleteFolder = DeleteFolderUseCase(folders, notebooks)
     val quickNote = QuickNoteUseCase(notebooks, pages) { pageId, text ->
         searchIndexer.replaceSource(pageId, SearchSource.TYPED, text)
     }

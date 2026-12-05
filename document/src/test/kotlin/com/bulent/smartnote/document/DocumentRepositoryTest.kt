@@ -26,8 +26,10 @@ class DocumentRepositoryTest {
     private val notebookDao = FakeNotebookDao()
     private val pageDao = FakePageDao()
     private val layerDao = FakeLayerDao()
+    private val folderDao = FakeFolderDao()
 
     private val notebooks = NotebookRepository(notebookDao, pageDao)
+    private val folders = FolderRepository(folderDao)
     private val pages = PageRepository(pageDao, layerDao)
 
     private fun createNotebook(
@@ -303,6 +305,22 @@ class DocumentRepositoryTest {
     }
 
     @Test
+    fun klasorSilininceDefterlerKokeTasinirVeAltKlasorUstKlasoreBaglanir() {
+        val parent = folders.create(title = "Üst", now = 100L)
+        val child = folders.create(title = "Alt", parentId = parent.id, now = 110L)
+        val summary = createNotebook(now = 200L)
+        notebooks.moveToFolder(summary.notebook.id, parent.id, now = 300L)
+
+        DeleteFolderUseCase(folders, notebooks)(parent.id, now = 400L)
+
+        assertNull("Silinen klasör kalmamalı", folders.find(parent.id))
+        assertEquals("Alt klasör korunmalı", child.id, folders.find(child.id)!!.id)
+        assertNull("Alt klasör üst klasöre bağlanmalı", folders.find(child.id)!!.parentId)
+        assertNull("Defter köke taşınmalı", notebooks.find(summary.notebook.id)!!.folderId)
+        assertEquals(400L, notebooks.find(summary.notebook.id)!!.updatedAt)
+    }
+
+    @Test
     fun kaliciSilmeDefteriKaldirir() {
         val summary = createNotebook()
 
@@ -348,6 +366,12 @@ private class FakeNotebookDao : NotebookDao {
 
     override fun setFolder(id: NotebookId, folderId: FolderId?, timestamp: Long) {
         rows[id]?.let { rows[id] = it.copy(folderId = folderId, updatedAt = timestamp) }
+    }
+
+    override fun clearFolder(folderId: FolderId, timestamp: Long) {
+        rows.values
+            .filter { it.folderId == folderId }
+            .forEach { rows[it.id] = it.copy(folderId = null, updatedAt = timestamp) }
     }
 
     override fun deleteById(id: NotebookId) {

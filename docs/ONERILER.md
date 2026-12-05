@@ -27,7 +27,7 @@ kullanıcıya en çok fayda sağlayanlardır. Bir madde yapılınca ROADMAP'e i�
 
 ## Tamamlananlar
 
-- Klasör yönetimi: oluşturma, iç içe klasör, defter taşıma ve klasör gezinmesi (2026-12-06)
+- Klasör yönetimi: oluşturma, iç içe klasör, defter taşıma, klasör gezinmesi, yeniden adlandırma ve silme (silinen klasörün defterleri köke taşınır) (2026-12-06)
 - Fırça çeşitleri (kalem, kurşun kalem, fosforlu, dolma kalem) ve ince/orta/kalın uç seçici (2026-12-05)
 - İki parmakla pinch-zoom ve kaydırma (2026-12-05)
 - Silgi + Kalem/Silgi araç seçici (2026-12-04)

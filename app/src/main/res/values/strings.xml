@@ -12,6 +12,11 @@
     <string name="action_move_to_folder">Klasöre taşı</string>
     <string name="dialog_move_to_folder_title">Klasöre taşı</string>
     <string name="folder_root">Kütüphane (kök)</string>
+    <string name="action_rename_folder">Yeniden adlandır</string>
+    <string name="action_delete_folder">Sil</string>
+    <string name="dialog_rename_folder_title">Klasörü yeniden adlandır</string>
+    <string name="dialog_delete_folder_title">Klasörü sil</string>
+    <string name="dialog_delete_folder_message">İçindeki defterler silinmez, kütüphaneye taşınır.</string>
     <string name="action_settings">Ayarlar</string>
     <string name="action_back">Geri</string>
     <string name="settings_title">Ayarlar</string>

@@ -92,6 +92,7 @@ fun AppNavHost(
                         LibraryViewModel(
                             notebooks = documents.notebooks,
                             folders = documents.folders,
+                            deleteFolder = documents.deleteFolder,
                             createNotebook = documents.createNotebook,
                             trash = documents.trash,
                             importer = DocumentImporter(

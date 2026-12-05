@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ApplicationProvider
@@ -56,6 +57,8 @@ import com.bulent.smartnote.ui.editor.TEMPLATE_TAG_PREFIX
 import com.bulent.smartnote.ui.editor.UNDO_TAG
 import com.bulent.smartnote.ui.editor.WIDTH_TAG_PREFIX
 import com.bulent.smartnote.ui.library.FAVORITE_TAG_PREFIX
+import com.bulent.smartnote.ui.library.DELETE_FOLDER_CONFIRM_TAG
+import com.bulent.smartnote.ui.library.DELETE_FOLDER_TAG_PREFIX
 import com.bulent.smartnote.ui.library.FIELD_FOLDER_TITLE_TAG
 import com.bulent.smartnote.ui.library.FIELD_TITLE_TAG
 import com.bulent.smartnote.ui.library.FOLDER_BACK_TAG
@@ -64,6 +67,8 @@ import com.bulent.smartnote.ui.library.MOVE_TARGET_TAG_PREFIX
 import com.bulent.smartnote.ui.library.MOVE_TO_FOLDER_TAG_PREFIX
 import com.bulent.smartnote.ui.library.NEW_FOLDER_TAG
 import com.bulent.smartnote.ui.library.NOTEBOOK_TAG_PREFIX
+import com.bulent.smartnote.ui.library.RENAME_FOLDER_CONFIRM_TAG
+import com.bulent.smartnote.ui.library.RENAME_FOLDER_TAG_PREFIX
 import com.bulent.smartnote.ui.library.PDF_ACTION_TAG
 import com.bulent.smartnote.ui.library.TAG as LIBRARY_TAG
 import com.bulent.smartnote.ui.pdf.TAG as PDF_TAG
@@ -922,6 +927,44 @@ class MainActivityTest {
         waitForText("Ders Notu")
         waitForText("Alt klasör")
         assertEquals(folderId, folderParentId(context, "Alt klasör"))
+    }
+
+    @Test
+    fun klasorYenidenAdlandirilirVeSilininceDefterlerKokeDoner() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        createNotebook("Fizik")
+
+        composeRule.onNodeWithTag(NEW_FOLDER_TAG).performClick()
+        composeRule.onNodeWithTag(FIELD_FOLDER_TITLE_TAG).performTextInput("Dersler")
+        composeRule.onNodeWithText("Oluştur").performClick()
+        waitForText("Dersler")
+
+        val notebookId = notebookId(context, "Fizik")
+        val folderId = folderId(context, "Dersler")
+        composeRule.onNodeWithTag(MOVE_TO_FOLDER_TAG_PREFIX + notebookId).performClick()
+        composeRule.onNodeWithTag(MOVE_TARGET_TAG_PREFIX + folderId).performClick()
+        waitForTextGone("Fizik")
+
+        // Yeniden adlandırma karta ve veritabanına yansır.
+        composeRule.onNodeWithTag(RENAME_FOLDER_TAG_PREFIX + folderId).performClick()
+        composeRule.onNodeWithTag(FIELD_FOLDER_TITLE_TAG).performTextReplacement("Derslerim")
+        composeRule.onNodeWithTag(RENAME_FOLDER_CONFIRM_TAG).performClick()
+        waitForText("Derslerim")
+        assertEquals(listOf("Derslerim"), folderTitles(context))
+
+        // Silme onaylanınca klasör gider, içindeki defter silinmeden köke döner.
+        composeRule.onNodeWithTag(DELETE_FOLDER_TAG_PREFIX + folderId).performClick()
+        composeRule.onNodeWithTag(DELETE_FOLDER_CONFIRM_TAG).performClick()
+        waitForTextGone("Derslerim")
+        waitForText("Fizik")
+        assertNull("Defter köke taşınmalı", notebookFolderId(context, "Fizik"))
+        assertTrue("Klasör silinmeli", folderTitles(context).isEmpty())
+    }
+
+    private fun folderTitles(context: Context): List<String> = runBlocking {
+        withContext(Dispatchers.IO) {
+            DatabaseProvider.get(context).folderDao().listAll().map { it.title }
+        }
     }
 
     private fun notebookId(context: Context, title: String): String = runBlocking {

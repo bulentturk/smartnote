@@ -149,6 +149,8 @@ private fun LibraryScreenContent(
     var showNewNotebookDialog by rememberSaveable { mutableStateOf(false) }
     var showNewFolderDialog by rememberSaveable { mutableStateOf(false) }
     var moveTarget by remember { mutableStateOf<NotebookSummary?>(null) }
+    var renameTarget by remember { mutableStateOf<Folder?>(null) }
+    var deleteTarget by remember { mutableStateOf<Folder?>(null) }
 
     // Çöp kutusundan dönüşte liste kendiliğinden güncellensin.
     LifecycleResumeEffect(Unit) {
@@ -277,6 +279,8 @@ private fun LibraryScreenContent(
                     FolderItem(
                         folder = folder,
                         onOpen = { viewModel.onOpenFolder(folder.id) },
+                        onRename = { renameTarget = folder },
+                        onDelete = { deleteTarget = folder },
                     )
                 }
                 if (state.notebooks.isEmpty() && state.currentFolderId != null) {
@@ -332,6 +336,28 @@ private fun LibraryScreenContent(
             onMove = { folderId ->
                 moveTarget = null
                 viewModel.onMoveToFolder(target.notebook.id, folderId)
+            },
+        )
+    }
+
+    renameTarget?.let { target ->
+        RenameFolderDialog(
+            initialTitle = target.title,
+            onDismiss = { renameTarget = null },
+            onConfirm = { title ->
+                renameTarget = null
+                viewModel.onRenameFolder(target.id, title)
+            },
+        )
+    }
+
+    deleteTarget?.let { target ->
+        DeleteFolderDialog(
+            folderTitle = target.title,
+            onDismiss = { deleteTarget = null },
+            onConfirm = {
+                deleteTarget = null
+                viewModel.onDeleteFolder(target.id)
             },
         )
     }
@@ -401,6 +427,8 @@ private fun NotebookItem(
 private fun FolderItem(
     folder: Folder,
     onOpen: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     Column(modifier = Modifier.testTag(FOLDER_TAG_PREFIX + folder.id.value)) {
         NotebookCard(
@@ -408,7 +436,97 @@ private fun FolderItem(
             subtitle = stringResource(R.string.folder_subtitle),
             onClick = onOpen,
         )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(
+                onClick = onRename,
+                modifier = Modifier.testTag(RENAME_FOLDER_TAG_PREFIX + folder.id.value),
+            ) {
+                Text(stringResource(R.string.action_rename_folder))
+            }
+            TextButton(
+                onClick = onDelete,
+                modifier = Modifier.testTag(DELETE_FOLDER_TAG_PREFIX + folder.id.value),
+            ) {
+                Text(stringResource(R.string.action_delete_folder))
+            }
+        }
     }
+}
+
+@Composable
+private fun RenameFolderDialog(
+    initialTitle: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var title by rememberSaveable(initialTitle) { mutableStateOf(initialTitle) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dialog_rename_folder_title)) },
+        text = {
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it },
+                singleLine = true,
+                label = { Text(stringResource(R.string.field_folder_title)) },
+                modifier = Modifier.testTag(FIELD_FOLDER_TITLE_TAG),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(title) },
+                enabled = title.isNotBlank(),
+                modifier = Modifier.testTag(RENAME_FOLDER_CONFIRM_TAG),
+            ) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun DeleteFolderDialog(
+    folderTitle: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dialog_delete_folder_title)) },
+        text = {
+            Column {
+                Text(text = folderTitle, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = stringResource(R.string.dialog_delete_folder_message),
+                    modifier = Modifier.padding(top = 8.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                modifier = Modifier.testTag(DELETE_FOLDER_CONFIRM_TAG),
+            ) {
+                Text(stringResource(R.string.action_delete_folder))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
 }
 
 /** Klasör içindeki listelerin üstünde geri dönüş satırı. */
@@ -589,6 +707,10 @@ const val FOLDER_BACK_TAG = "action-folder-back"
 const val MOVE_TO_FOLDER_TAG_PREFIX = "move-to-folder-"
 const val MOVE_TARGET_TAG_PREFIX = "move-target-"
 const val MOVE_TARGET_ROOT_TAG = "move-target-root"
+const val RENAME_FOLDER_TAG_PREFIX = "rename-folder-"
+const val DELETE_FOLDER_TAG_PREFIX = "delete-folder-"
+const val RENAME_FOLDER_CONFIRM_TAG = "confirm-rename-folder"
+const val DELETE_FOLDER_CONFIRM_TAG = "confirm-delete-folder"
 
 private fun Context.findComponentActivity(): ComponentActivity? {
     var current: Context? = this

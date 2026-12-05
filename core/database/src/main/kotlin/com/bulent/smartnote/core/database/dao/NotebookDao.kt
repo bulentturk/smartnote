@@ -47,6 +47,13 @@ interface NotebookDao {
     )
     fun setFolder(id: NotebookId, folderId: FolderId?, timestamp: Long)
 
+    /** Klasör silinirken içindeki defterleri köke taşır; defterler silinmez. */
+    @Query(
+        "UPDATE `notebook` SET `folder_id` = NULL, `updated_at` = :timestamp " +
+            "WHERE `folder_id` = :folderId",
+    )
+    fun clearFolder(folderId: FolderId, timestamp: Long)
+
     @Query("DELETE FROM `notebook` WHERE `id` = :id")
     fun deleteById(id: NotebookId)
 

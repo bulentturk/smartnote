@@ -8,6 +8,7 @@ import com.bulent.smartnote.core.model.FolderId
 import com.bulent.smartnote.core.model.NotebookId
 import com.bulent.smartnote.core.model.PageTemplate
 import com.bulent.smartnote.document.CreateNotebookUseCase
+import com.bulent.smartnote.document.DeleteFolderUseCase
 import com.bulent.smartnote.document.FolderRepository
 import com.bulent.smartnote.document.NotebookRepository
 import com.bulent.smartnote.document.NotebookSummary
@@ -49,6 +50,7 @@ data class LibraryUiState(
 class LibraryViewModel(
     private val notebooks: NotebookRepository,
     private val folders: FolderRepository,
+    private val deleteFolder: DeleteFolderUseCase,
     private val createNotebook: CreateNotebookUseCase,
     private val trash: TrashUseCase,
     private val importer: DocumentImporter,
@@ -90,6 +92,20 @@ class LibraryViewModel(
         val parentId = _state.value.currentFolderId
         viewModelScope.launch {
             withContext(Dispatchers.IO) { folders.create(title = title, parentId = parentId) }
+            refresh()
+        }
+    }
+
+    fun onRenameFolder(id: FolderId, title: String) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { folders.rename(id, title) }
+            refresh()
+        }
+    }
+
+    fun onDeleteFolder(id: FolderId) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { deleteFolder(id) }
             refresh()
         }
     }

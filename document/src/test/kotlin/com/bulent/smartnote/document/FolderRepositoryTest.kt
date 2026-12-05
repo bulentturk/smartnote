@@ -51,6 +51,32 @@ class FolderRepositoryTest {
     }
 
     @Test
+    fun klasorYenidenAdlandirilirVeBaslikKirpilir() {
+        val folder = folders.create(title = "Ders", now = 100L)
+
+        val renamed = folders.rename(folder.id, "  Dersler  ", now = 200L)
+
+        assertEquals("Dersler", renamed!!.title)
+        assertEquals(200L, renamed.updatedAt)
+        assertEquals("Dersler", folders.find(folder.id)!!.title)
+    }
+
+    @Test
+    fun bosAdlaYenidenAdlandirmaReddedilir() {
+        val folder = folders.create(title = "Ders")
+
+        var failed = false
+        try {
+            folders.rename(folder.id, "   ")
+        } catch (expected: IllegalArgumentException) {
+            failed = true
+        }
+
+        assertTrue("Boş klasör adı reddedilmeliydi", failed)
+        assertEquals("Ders", folders.find(folder.id)!!.title)
+    }
+
+    @Test
     fun klasorlerBasligaGoreSiraliListelenir() {
         folders.create(title = "Zeta", now = 100L)
         folders.create(title = "alfa", now = 200L)
@@ -59,7 +85,7 @@ class FolderRepositoryTest {
     }
 }
 
-private class FakeFolderDao : FolderDao {
+internal class FakeFolderDao : FolderDao {
     val rows = linkedMapOf<FolderId, FolderEntity>()
 
     override fun insert(folder: FolderEntity) {

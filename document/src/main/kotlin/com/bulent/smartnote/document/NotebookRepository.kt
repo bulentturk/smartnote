@@ -60,6 +60,10 @@ class NotebookRepository(
     fun moveToFolder(id: NotebookId, folderId: FolderId?, now: Long = System.currentTimeMillis()) =
         notebookDao.setFolder(id, folderId, now)
 
+    /** Klasör silinirken içindeki tüm defterleri köke taşır. */
+    fun moveFolderContentsToRoot(folderId: FolderId, now: Long = System.currentTimeMillis()) =
+        notebookDao.clearFolder(folderId, now)
+
     /** Kalıcı silme; sayfa/katman/mürekkep satırları yabancı anahtar CASCADE ile silinir. */
     fun deletePermanently(id: NotebookId) = notebookDao.deleteById(id)
 }
