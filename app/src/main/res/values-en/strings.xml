@@ -51,6 +51,13 @@
     <string name="action_pan">Pan</string>
     <string name="action_delete_selection">Delete</string>
     <string name="action_clear_selection">Clear</string>
+    <string name="brush_ballpoint">Pen</string>
+    <string name="brush_pencil">Pencil</string>
+    <string name="brush_highlighter">Highlighter</string>
+    <string name="brush_fountain">Fountain</string>
+    <string name="width_thin">Thin</string>
+    <string name="width_medium">Medium</string>
+    <string name="width_thick">Thick</string>
     <string name="action_zoom_in">Zoom in</string>
     <string name="action_zoom_out">Zoom out</string>
     <string name="action_zoom_reset">1:1</string>

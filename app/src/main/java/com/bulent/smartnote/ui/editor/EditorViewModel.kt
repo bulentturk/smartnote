@@ -3,6 +3,8 @@ package com.bulent.smartnote.ui.editor
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bulent.smartnote.core.model.Bounds
+import com.bulent.smartnote.core.model.BrushKind
+import com.bulent.smartnote.core.model.BrushWidth
 import com.bulent.smartnote.core.model.LayerId
 import com.bulent.smartnote.core.model.NotebookId
 import com.bulent.smartnote.core.model.Page
@@ -65,6 +67,10 @@ data class EditorUiState(
     val strokes: List<Stroke> = emptyList(),
     val nextZ: Int = 0,
     val tool: EditorTool = EditorTool.PEN,
+    /** Kalem aracının fırçası; sayfa değişince korunur. */
+    val brush: BrushKind = BrushKind.BALLPOINT,
+    /** Seçilen fırçanın kalınlık adımı. */
+    val brushWidth: BrushWidth = BrushWidth.MEDIUM,
     /** Kementle seçili çizimler; seçim yoksa boş. */
     val selectedStrokeIds: Set<StrokeId> = emptySet(),
     /** Geri alınacak bir işlem var mı: son çizim, silme veya taşıma. */
@@ -230,6 +236,8 @@ class EditorViewModel(
             strokes = opened.strokes,
             nextZ = opened.nextZ,
             tool = _state.value.tool,
+            brush = _state.value.brush,
+            brushWidth = _state.value.brushWidth,
             selectedStrokeIds = emptySet(),
             canUndo = undoStack.isNotEmpty() || opened.strokes.isNotEmpty(),
             recognizedText = opened.recognizedText,
@@ -253,6 +261,16 @@ class EditorViewModel(
                 },
             )
         }
+    }
+
+    /** Kalem aracının fırçasını değiştirir; seçim varsa bırakılır. */
+    fun selectBrush(brush: BrushKind) {
+        _state.update { it.copy(brush = brush, selectedStrokeIds = emptySet()) }
+    }
+
+    /** Fırça kalınlığını değiştirir. */
+    fun selectBrushWidth(width: BrushWidth) {
+        _state.update { it.copy(brushWidth = width) }
     }
 
     /** Kement poligonuyla seçim yapar; poligon çok küçükse seçim temizlenir. */

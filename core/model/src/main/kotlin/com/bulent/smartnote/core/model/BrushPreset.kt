@@ -13,6 +13,12 @@ data class BrushPreset(
     val opacity: Float = 1f,
     val pressureCurve: String? = null,
 ) {
+    /** Genişliği [factor] ile ölçekler; renk, saydamlık ve basınç profili korunur. */
+    fun scaled(factor: Float): BrushPreset {
+        require(factor > 0f) { "Kalınlık çarpanı pozitif olmalı: $factor" }
+        return copy(widthPx = widthPx * factor)
+    }
+
     init {
         require(id.isNotBlank()) { "Ön ayar kimliği boş olamaz" }
         require(widthPx > 0f) { "Kalınlık pozitif olmalı: $widthPx" }
@@ -24,6 +30,7 @@ data class BrushPreset(
         const val PENCIL = "pencil"
         const val HIGHLIGHTER = "highlighter"
         const val MARKER = "marker"
+        const val FOUNTAIN = "fountain"
 
         private const val INK_BLACK = 0xFF1B1B1B.toInt()
         private const val GRAPHITE = 0xFF3A3A3A.toInt()
@@ -63,6 +70,15 @@ data class BrushPreset(
             widthPx = 6f,
             opacity = 1f,
             pressureCurve = null,
+        )
+
+        fun fountain(colorArgb: Int = INK_BLACK): BrushPreset = BrushPreset(
+            id = FOUNTAIN,
+            tool = Tool.FOUNTAIN,
+            colorArgb = colorArgb,
+            widthPx = 3f,
+            opacity = 1f,
+            pressureCurve = "fountain",
         )
     }
 }

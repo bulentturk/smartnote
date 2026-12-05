@@ -51,6 +51,13 @@
     <string name="action_pan">Kaydır</string>
     <string name="action_delete_selection">Sil</string>
     <string name="action_clear_selection">Bırak</string>
+    <string name="brush_ballpoint">Kalem</string>
+    <string name="brush_pencil">Kurşun</string>
+    <string name="brush_highlighter">Fosforlu</string>
+    <string name="brush_fountain">Dolmakalem</string>
+    <string name="width_thin">İnce</string>
+    <string name="width_medium">Orta</string>
+    <string name="width_thick">Kalın</string>
     <string name="action_zoom_in">Yakınlaştır</string>
     <string name="action_zoom_out">Uzaklaştır</string>
     <string name="action_zoom_reset">1:1</string>

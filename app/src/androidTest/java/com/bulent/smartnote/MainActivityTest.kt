@@ -30,8 +30,10 @@ import com.bulent.smartnote.data.DatabaseProvider
 import com.bulent.smartnote.data.RecognitionProvider
 import com.bulent.smartnote.recognition.FakeRecognizer
 import com.bulent.smartnote.ui.common.TEMPLATE_CHIP_TAG_PREFIX
+import com.bulent.smartnote.core.model.Tool
 import com.bulent.smartnote.ui.editor.ADD_PAGE_CONFIRM_TAG
 import com.bulent.smartnote.ui.editor.ADD_PAGE_TAG
+import com.bulent.smartnote.ui.editor.BRUSH_TAG_PREFIX
 import com.bulent.smartnote.ui.editor.CLEAR_SELECTION_TAG
 import com.bulent.smartnote.ui.editor.DELETE_SELECTION_TAG
 import com.bulent.smartnote.ui.editor.ERASER_TOOL_TAG
@@ -50,6 +52,7 @@ import com.bulent.smartnote.ui.editor.TEMPLATE_ACTION_TAG
 import com.bulent.smartnote.ui.editor.TEMPLATE_CHANGE_CONFIRM_TAG
 import com.bulent.smartnote.ui.editor.TEMPLATE_TAG_PREFIX
 import com.bulent.smartnote.ui.editor.UNDO_TAG
+import com.bulent.smartnote.ui.editor.WIDTH_TAG_PREFIX
 import com.bulent.smartnote.ui.library.FAVORITE_TAG_PREFIX
 import com.bulent.smartnote.ui.library.FIELD_TITLE_TAG
 import com.bulent.smartnote.ui.library.NOTEBOOK_TAG_PREFIX
@@ -618,6 +621,49 @@ class MainActivityTest {
 
         composeRule.onNodeWithTag(ZOOM_RESET_TAG).performClick()
         waitForText("100%")
+    }
+
+    /** Defterin ilk sayfasındaki çizimler, yazılma sırasında. */
+    private fun strokesOf(context: Context, title: String) = runBlocking {
+        withContext(Dispatchers.IO) {
+            val db = DatabaseProvider.get(context)
+            val notebook = db.notebookDao().listVisible().single { it.title == title }
+            val page = db.pageDao().listByNotebook(notebook.id).first()
+            db.strokeDao().listByPage(page.id)
+        }
+    }
+
+    @Test
+    fun fircaVeKalinlikSecimiCizimeYansir() {
+        createNotebook("Fırça")
+        openEditor("Fırça")
+
+        composeRule.onNodeWithTag("${BRUSH_TAG_PREFIX}highlighter").performClick()
+        composeRule.onNodeWithTag("${WIDTH_TAG_PREFIX}thick").performClick()
+        drawStroke(1)
+
+        val highlighter = strokesOf(
+            ApplicationProvider.getApplicationContext(),
+            "Fırça",
+        ).single()
+        assertEquals(Tool.HIGHLIGHTER, highlighter.tool)
+        assertEquals(18f * 1.6f, highlighter.width, 0.01f)
+        assertTrue("Fosforlu yarı saydam çizilmeli", highlighter.opacity < 1f)
+
+        composeRule.onNodeWithTag("${BRUSH_TAG_PREFIX}pencil").performClick()
+        composeRule.onNodeWithTag("${WIDTH_TAG_PREFIX}thin").performClick()
+        drawStroke(2)
+
+        val pencil = strokesOf(
+            ApplicationProvider.getApplicationContext(),
+            "Fırça",
+        ).last()
+        assertEquals(Tool.PENCIL, pencil.tool)
+        assertEquals(1.5f * 0.7f, pencil.width, 0.01f)
+
+        // Fırça seçimi kalem dışındaki araçlarda gizlenir.
+        composeRule.onNodeWithTag(ERASER_TOOL_TAG).performClick()
+        composeRule.onNodeWithTag("${BRUSH_TAG_PREFIX}pencil").assertDoesNotExist()
     }
 
     @Test

@@ -43,8 +43,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bulent.smartnote.R
-import com.bulent.smartnote.core.model.BrushPreset
+import com.bulent.smartnote.core.model.BrushKind
+import com.bulent.smartnote.core.model.BrushWidth
 import com.bulent.smartnote.core.model.PageTemplate
+import com.bulent.smartnote.core.model.preset
 import com.bulent.smartnote.core.ui.component.SmartnoteTopBar
 import com.bulent.smartnote.ink.CanvasTransform
 import com.bulent.smartnote.ink.InkSurface
@@ -60,7 +62,9 @@ import kotlinx.coroutines.withContext
  *
  * Üst soldaki araç seçici kalem, silgi, kement ve kaydırma arasında geçiş yapar; silgi yoluna
  * yaklaşan çizimler silinir, kementle seçilen çizimler sürüklenerek taşınır veya üst sağdaki
- * düğmeyle silinir, kaydırma aracı görünümü taşır. Alt ortadaki düğmeler yakınlaştırmayı
+ * düğmeyle silinir, kaydırma aracı görünümü taşır. Kalem seçiliyken fırça türü (kalem,
+ * kurşun kalem, fosforlu, dolma kalem) ve ince/orta/kalın uç ayrı düğmelerle seçilir; seçim
+ * sonraki çizimlere uygulanır. Alt ortadaki düğmeler yakınlaştırmayı
  * yönetir; iki parmakla da yakınlaştırılıp kaydırılabilir. Sayfa katmanı `graphicsLayer` ile
  * ölçeklenir; işaretçi konumları Compose tarafından sayfa koordinatına geri çevrildiği için
  * silgi ve kement hesapları ölçekten etkilenmez.
@@ -75,6 +79,10 @@ fun PageEditorScreen(
     var showAddPageDialog by rememberSaveable { mutableStateOf(false) }
     var showChangeTemplateDialog by rememberSaveable { mutableStateOf(false) }
     var transform by remember { mutableStateOf(CanvasTransform()) }
+    // Ön ayar her yeniden çizimde yeniden üretilirse InkSurface'in jest işleyicisi baştan kurulur.
+    val brushPreset = remember(state.brush, state.brushWidth) {
+        state.brush.preset(state.brushWidth)
+    }
 
     // Sayfa değişince görünüm yeniden tam sayfaya döner.
     LaunchedEffect(state.pageId) { transform = CanvasTransform() }
@@ -191,7 +199,7 @@ fun PageEditorScreen(
                             )
                         }
                         InkSurface(
-                            preset = BrushPreset.ballpoint(),
+                            preset = brushPreset,
                             pageId = pageId,
                             layerId = layerId,
                             strokes = state.strokes,
@@ -248,36 +256,69 @@ fun PageEditorScreen(
                     }
 
                     // Arayüz katmanı ölçeklenmez; düğmeler her zaman aynı boyutta kalır.
-                    Card(
+                    Column(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(12.dp),
                     ) {
-                        Row {
-                            ToolButton(
-                                label = stringResource(R.string.action_pen),
-                                selected = state.tool == EditorTool.PEN,
-                                onClick = { viewModel.selectTool(EditorTool.PEN) },
-                                tag = PEN_TOOL_TAG,
-                            )
-                            ToolButton(
-                                label = stringResource(R.string.action_eraser),
-                                selected = state.tool == EditorTool.ERASER,
-                                onClick = { viewModel.selectTool(EditorTool.ERASER) },
-                                tag = ERASER_TOOL_TAG,
-                            )
-                            ToolButton(
-                                label = stringResource(R.string.action_select),
-                                selected = state.tool == EditorTool.LASSO,
-                                onClick = { viewModel.selectTool(EditorTool.LASSO) },
-                                tag = LASSO_TOOL_TAG,
-                            )
-                            ToolButton(
-                                label = stringResource(R.string.action_pan),
-                                selected = state.tool == EditorTool.HAND,
-                                onClick = { viewModel.selectTool(EditorTool.HAND) },
-                                tag = HAND_TOOL_TAG,
-                            )
+                        Card {
+                            Row {
+                                ToolButton(
+                                    label = stringResource(R.string.action_pen),
+                                    selected = state.tool == EditorTool.PEN,
+                                    onClick = { viewModel.selectTool(EditorTool.PEN) },
+                                    tag = PEN_TOOL_TAG,
+                                )
+                                ToolButton(
+                                    label = stringResource(R.string.action_eraser),
+                                    selected = state.tool == EditorTool.ERASER,
+                                    onClick = { viewModel.selectTool(EditorTool.ERASER) },
+                                    tag = ERASER_TOOL_TAG,
+                                )
+                                ToolButton(
+                                    label = stringResource(R.string.action_select),
+                                    selected = state.tool == EditorTool.LASSO,
+                                    onClick = { viewModel.selectTool(EditorTool.LASSO) },
+                                    tag = LASSO_TOOL_TAG,
+                                )
+                                ToolButton(
+                                    label = stringResource(R.string.action_pan),
+                                    selected = state.tool == EditorTool.HAND,
+                                    onClick = { viewModel.selectTool(EditorTool.HAND) },
+                                    tag = HAND_TOOL_TAG,
+                                )
+                            }
+                        }
+                        // Fırça ve uç yalnız kalemle çizerken anlamlıdır.
+                        if (state.tool == EditorTool.PEN) {
+                            Card(
+                                modifier = Modifier
+                                    .padding(top = 8.dp)
+                                    .testTag(BRUSH_CARD_TAG),
+                            ) {
+                                Column {
+                                    Row {
+                                        BrushKind.entries.forEach { kind ->
+                                            ToolButton(
+                                                label = kind.label(),
+                                                selected = state.brush == kind,
+                                                onClick = { viewModel.selectBrush(kind) },
+                                                tag = "$BRUSH_TAG_PREFIX${kind.name.lowercase()}",
+                                            )
+                                        }
+                                    }
+                                    Row {
+                                        BrushWidth.entries.forEach { width ->
+                                            ToolButton(
+                                                label = width.label(),
+                                                selected = state.brushWidth == width,
+                                                onClick = { viewModel.selectBrushWidth(width) },
+                                                tag = "$WIDTH_TAG_PREFIX${width.name.lowercase()}",
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                     if (state.selectedStrokeIds.isNotEmpty()) {
@@ -464,6 +505,25 @@ fun PageEditorScreen(
 }
 
 @Composable
+private fun BrushKind.label(): String = stringResource(
+    when (this) {
+        BrushKind.BALLPOINT -> R.string.brush_ballpoint
+        BrushKind.PENCIL -> R.string.brush_pencil
+        BrushKind.HIGHLIGHTER -> R.string.brush_highlighter
+        BrushKind.FOUNTAIN -> R.string.brush_fountain
+    },
+)
+
+@Composable
+private fun BrushWidth.label(): String = stringResource(
+    when (this) {
+        BrushWidth.THIN -> R.string.width_thin
+        BrushWidth.MEDIUM -> R.string.width_medium
+        BrushWidth.THICK -> R.string.width_thick
+    },
+)
+
+@Composable
 private fun ToolButton(
     label: String,
     selected: Boolean,
@@ -590,6 +650,9 @@ const val HAND_TOOL_TAG = "tool-hand"
 const val SELECTION_COUNT_TAG = "selection-count"
 const val DELETE_SELECTION_TAG = "selection-delete"
 const val CLEAR_SELECTION_TAG = "selection-clear"
+const val BRUSH_CARD_TAG = "brush-card"
+const val BRUSH_TAG_PREFIX = "brush-"
+const val WIDTH_TAG_PREFIX = "width-"
 const val ZOOM_IN_TAG = "action-zoom-in"
 const val ZOOM_OUT_TAG = "action-zoom-out"
 const val ZOOM_RESET_TAG = "action-zoom-reset"
