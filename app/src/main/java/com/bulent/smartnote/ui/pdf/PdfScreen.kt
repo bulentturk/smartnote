@@ -25,8 +25,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,14 +84,23 @@ private fun PdfScreenContent(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // Dışa aktarma hedefi seçilirken hangi sayfaların yazılacağı; `null` bütün sayfalar.
-    var exportPages by remember { mutableStateOf<List<Int>?>(null) }
+    // Dışa aktarma hedefi seçilirken hangi sayfaların yazılacağı: [ALL_PAGES] bütün sayfalar,
+    // aksi halde yalnızca o sayfa indeksi. `rememberSaveable` sayesinde SAF seçici açıkken ekran
+    // dönerse seçim korunur ve yanlışlıkla tüm PDF aktarılmaz.
+    var exportPage by rememberSaveable { mutableIntStateOf(ALL_PAGES) }
     val openLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri -> uri?.let(viewModel::open) }
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument(PDF_MIME_TYPE),
-    ) { uri -> uri?.let { viewModel.export(it, exportPages) } }
+    ) { uri ->
+        uri?.let { target ->
+            viewModel.export(
+                uri = target,
+                pages = exportPage.takeIf { page -> page >= 0 }?.let { page -> listOf(page) },
+            )
+        }
+    }
 
     Scaffold(
         modifier = modifier
@@ -105,7 +115,7 @@ private fun PdfScreenContent(
                     if (state.opened) {
                         TextButton(
                             onClick = {
-                                exportPages = listOf(state.pageIndex)
+                                exportPage = state.pageIndex
                                 exportLauncher.launch(pageExportFileName(state.pageIndex))
                             },
                             enabled = !state.exporting,
@@ -115,7 +125,7 @@ private fun PdfScreenContent(
                         }
                         TextButton(
                             onClick = {
-                                exportPages = null
+                                exportPage = ALL_PAGES
                                 exportLauncher.launch(EXPORT_FILE_NAME)
                             },
                             enabled = !state.exporting,
@@ -325,6 +335,9 @@ private fun Context.findComponentActivity(): ComponentActivity? = when (this) {
 }
 
 private const val PDF_MIME_TYPE = "application/pdf"
+
+/** Dışa aktarmada "tüm sayfalar" seçimini temsil eden, kaydedilebilir sayfa indeksi. */
+private const val ALL_PAGES = -1
 private const val EXPORT_FILE_NAME = "smartnote-annotated.pdf"
 
 private fun pageExportFileName(pageIndex: Int): String =

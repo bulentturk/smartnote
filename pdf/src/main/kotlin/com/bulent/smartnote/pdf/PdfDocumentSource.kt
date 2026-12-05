@@ -15,7 +15,8 @@ import java.io.Closeable
  * [lock] ile sıraya alınır (düzenleyici, dışa aktarma ve sayfa geçişi aynı anda isteyebilir).
  *
  * Ham baytlar açılışta okunmaz; aranabilir metin katmanı için yalnızca dışa aktarma anında
- * [readBytes] ile istenir. Böylece büyük PDF'lerin açılışı hızlanır ve bellek şişmez. Yalnızca
+ * [readBytes] ile istenir. Böylece açılışta bayt kopyası tutulmaz; büyük PDF'lerde açılış süresi ve
+ * bellek kazancı henüz ölçülmedi. Yalnızca
  * tanıtıcının küçük bir kopyası (fd) tutulur; okuma `pread` ile yapıldığı için renderer'ın
  * dosya konumundan etkilenmez.
  *
