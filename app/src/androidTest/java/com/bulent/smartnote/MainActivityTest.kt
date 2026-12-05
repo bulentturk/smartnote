@@ -3,8 +3,10 @@ package com.bulent.smartnote
 import android.content.Context
 import android.util.Log
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -664,6 +666,39 @@ class MainActivityTest {
         // Fırça seçimi kalem dışındaki araçlarda gizlenir.
         composeRule.onNodeWithTag(ERASER_TOOL_TAG).performClick()
         composeRule.onNodeWithTag("${BRUSH_TAG_PREFIX}pencil").assertDoesNotExist()
+    }
+
+    @Test
+    fun fosforluMurekkebinAltindaVeSabitKalinliktaCizilir() {
+        createNotebook("Fosforlu")
+        openEditor("Fosforlu")
+
+        // Önce koyu mürekkep çizgisi, sonra aynı hattın üzerine fosforlu kalem.
+        drawStroke(1)
+        composeRule.onNodeWithTag("${BRUSH_TAG_PREFIX}highlighter").performClick()
+        composeRule.onNodeWithTag("${WIDTH_TAG_PREFIX}thick").performClick()
+        drawStroke(2)
+        waitForText("2 çizgi")
+
+        val pixels = composeRule.onNodeWithTag(INK_SURFACE_TAG)
+            .captureToImage()
+            .toPixelMap()
+        val centerX = pixels.width / 2
+        val centerY = pixels.height / 2
+
+        // Fosforlu mürekkebin altında çizildiği için kesişimde koyu çizgi korunur.
+        val crossing = pixels[centerX, centerY]
+        assertTrue(
+            "Kesişim koyu kalmalı, sarıya bulanmamalı: $crossing",
+            crossing.red < 0.35f && crossing.blue < 0.35f,
+        )
+
+        // Mürekkebin dışında kalan bantta fosforlu renk yarı saydam görünür.
+        val band = pixels[centerX, centerY + 14]
+        assertTrue(
+            "Fosforlu bant görünmeli: $band",
+            band.alpha > 0.15f && band.blue < band.red,
+        )
     }
 
     @Test

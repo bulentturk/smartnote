@@ -37,6 +37,7 @@ import com.bulent.smartnote.core.model.PageId
 import com.bulent.smartnote.core.model.Stroke
 import com.bulent.smartnote.core.model.StrokeId
 import com.bulent.smartnote.core.model.StrokePoint
+import com.bulent.smartnote.core.model.Tool
 
 /**
  * Mürekkep yüzeyi.
@@ -270,7 +271,8 @@ fun InkSurface(
                 },
         ) {
             val shift = dragDelta
-            strokes.forEach { stroke ->
+            // Fosforlu kalem mürekkebin altında çizilir; diğer çizimler kendi sırasını korur.
+            inkDrawOrder(strokes).forEach { stroke ->
                 val selected = stroke.id in selectedStrokeIds
                 val points = if (selected && shift != Offset.Zero) {
                     stroke.points.map { point ->
@@ -284,6 +286,7 @@ fun InkSurface(
                     color = Color(stroke.colorArgb),
                     baseWidthPx = stroke.widthPx * density,
                     opacity = stroke.opacity,
+                    pressureSensitive = stroke.tool != Tool.HIGHLIGHTER,
                 )
             }
             if (selectedStrokeIds.isNotEmpty()) {
@@ -337,6 +340,7 @@ fun InkSurface(
                     baseWidthPx = preset.widthPx * density,
                     // Islak mürekkep: kalem kalkınca tam opaklığa kurur.
                     opacity = (preset.opacity * 0.9f).coerceIn(0f, 1f),
+                    pressureSensitive = preset.tool != Tool.HIGHLIGHTER,
                 )
             }
         }
@@ -440,6 +444,28 @@ private fun HistoricalChange.toSample(tool: PointerTool): InkSample = InkSample(
 )
 
 /**
+ * Bir segmentin çizgi kalınlığı. [pressureSensitive] kapalıyken (fosforlu kalem) basınç
+ * kalınlığı değiştirmez; uç sabit genişlikte kalır. Basınç 1'de iki durum da taban genişliği verir.
+ */
+internal fun segmentWidthPx(
+    baseWidthPx: Float,
+    pressure: Float,
+    pressureSensitive: Boolean,
+): Float = if (pressureSensitive) {
+    baseWidthPx * (0.45f + 0.55f * pressure.coerceIn(0f, 1f))
+} else {
+    baseWidthPx
+}
+
+/**
+ * Çizim sırası: fosforlu kalem çizimleri mürekkebin **altında** kalır. Kotlin'in `sortedBy`
+ * sıralaması kararlıdır; fosforlu çizimler kendi aralarındaki ve diğer çizimler kendi
+ * aralarındaki sırayı korur.
+ */
+internal fun inkDrawOrder(strokes: List<Stroke>): List<Stroke> =
+    strokes.sortedBy { stroke -> if (stroke.tool == Tool.HIGHLIGHTER) 0 else 1 }
+
+/**
  * Noktaları basınca duyarlı segmentler olarak çizer. Tek nokta, yuvarlak bir nokta olarak
  * çizilir (kalemi ekrana bir kez dokundurma).
  */
@@ -448,6 +474,7 @@ internal fun DrawScope.drawInk(
     color: Color,
     baseWidthPx: Float,
     opacity: Float,
+    pressureSensitive: Boolean = true,
 ) {
     if (points.isEmpty()) return
     val alpha = opacity.coerceIn(0f, 1f)
@@ -463,7 +490,7 @@ internal fun DrawScope.drawInk(
         val start = points[index - 1]
         val end = points[index]
         val pressure = (start.normalizedPressure() + end.normalizedPressure()) / 2f
-        val width = baseWidthPx * (0.45f + 0.55f * pressure)
+        val width = segmentWidthPx(baseWidthPx, pressure, pressureSensitive)
         drawLine(
             color = color.copy(alpha = alpha),
             start = Offset(start.x, start.y),
