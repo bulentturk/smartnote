@@ -20,9 +20,13 @@ import kotlin.math.roundToInt
  * dokunulmaz; çıktı ayrı bir akışa yazılır.
  *
  * Bellek, sayfa sayısından bağımsız tutulur: sayfalar [chunkPages] kadarlık parçalar hâlinde ayrı
- * `PdfDocument`'lara çizilip geçici dosyalara yazılır, parçalar `PDFMergerUtility` ile sırayla
- * birleştirilir. Tek bir `PdfDocument` yalnızca plan parça boyundan küçükse kullanılır; böylece
- * küçük dışa aktarmalar fazladan geçici dosya ve birleştirme maliyeti ödemez.
+ * `PdfDocument`'lara çizilip geçici dosyalara yazılır, parçalara metin katmanı eklenir ve parçalar
+ * `PDFMergerUtility` ile sırayla birleştirilir. Tek bir `PdfDocument` yalnızca plan parça boyundan
+ * küçükse kullanılır; böylece küçük dışa aktarmalar fazladan geçici dosya ve birleştirme maliyeti
+ * ödemez.
+ *
+ * [onProgress] her sayfa ve aşama geçişinde çağrılır; [isCancelled] `true` dönerse en geç bir
+ * sayfa/aşama sınırında [PdfExportCancelled] fırlatılır ve çıktı akışına hiçbir şey yazılmaz.
  *
  * [sources] sırası planın belge indeksleriyle aynı olmalıdır: 0 açık PDF, sonrakiler birleştirilen
  * PDF'ler. Açıklamalar yalnızca açık PDF'in (belge 0) sayfalarına, kaynak sayfa indeksiyle çizilir.
@@ -41,17 +45,31 @@ class PdfPageWriter(
         annotations: Map<Int, List<PdfAnnotationStroke>>,
         renderWidthPx: Int = PdfDocumentSource.DEFAULT_RENDER_WIDTH,
         chunkPages: Int = DEFAULT_CHUNK_PAGES,
+        onProgress: (PdfExportProgress) -> Unit = {},
+        isCancelled: () -> Boolean = { false },
     ) {
         require(renderWidthPx > 0) { "Hedef genişlik pozitif olmalı" }
         require(plan.pageCount > 0) { "Dışa aktarılacak sayfa yok" }
         require(plan.documentCount <= sources.size) { "Plan için kaynak belge eksik" }
         require(chunkPages > 0) { "Parça sayfası pozitif olmalı" }
 
+        checkCancelled(isCancelled)
         val texts = searchableTexts(plan)
+        onProgress(PdfExportProgress(PdfExportPhase.RENDER, 0, plan.pageCount))
+
         if (chunkPages >= plan.pageCount) {
-            writeSingleDocument(output, plan, annotations, renderWidthPx, texts)
+            writeSingleDocument(output, plan, annotations, renderWidthPx, texts, onProgress, isCancelled)
         } else {
-            writeChunked(output, plan, annotations, renderWidthPx, chunkPages, texts)
+            writeChunked(
+                output = output,
+                plan = plan,
+                annotations = annotations,
+                renderWidthPx = renderWidthPx,
+                chunkPages = chunkPages,
+                texts = texts,
+                onProgress = onProgress,
+                isCancelled = isCancelled,
+            )
         }
     }
 
@@ -62,13 +80,31 @@ class PdfPageWriter(
         annotations: Map<Int, List<PdfAnnotationStroke>>,
         renderWidthPx: Int,
         texts: List<String>?,
+        onProgress: (PdfExportProgress) -> Unit,
+        isCancelled: () -> Boolean,
     ) {
         val raster = ByteArrayOutputStream()
-        writeRasterPdf(raster, plan, annotations, renderWidthPx, fromIndex = 0, toIndex = plan.pageCount)
+        writeRasterPdf(
+            output = raster,
+            plan = plan,
+            annotations = annotations,
+            renderWidthPx = renderWidthPx,
+            fromIndex = 0,
+            toIndex = plan.pageCount,
+            onProgress = onProgress,
+            isCancelled = isCancelled,
+        )
+        if (texts != null) {
+            checkCancelled(isCancelled)
+            onProgress(PdfExportProgress(PdfExportPhase.TEXT, plan.pageCount, plan.pageCount))
+        }
         writeWithTextLayer(raster.toByteArray(), texts, output)
     }
 
-    /** Sayfaları parça parça geçici dosyalara yazar, birleştirir, sonra metin katmanını ekler. */
+    /**
+     * Sayfaları parça parça geçici dosyalara yazar, metin katmanını parça başına ekler, sonra
+     * birleştirir. Birleşik PDF hiçbir zaman byte dizisine alınmaz.
+     */
     private fun writeChunked(
         output: OutputStream,
         plan: PdfPagePlan,
@@ -76,13 +112,17 @@ class PdfPageWriter(
         renderWidthPx: Int,
         chunkPages: Int,
         texts: List<String>?,
+        onProgress: (PdfExportProgress) -> Unit,
+        isCancelled: () -> Boolean,
     ) {
         val tempDir = context.cacheDir
         ensureTempSpace(tempDir, plan.pageCount)
+        val ranges = chunkRanges(plan.pageCount, chunkPages)
 
         val chunks = mutableListOf<File>()
         try {
-            chunkRanges(plan.pageCount, chunkPages).forEach { range ->
+            ranges.forEach { range ->
+                checkCancelled(isCancelled)
                 val chunk = File.createTempFile("pdf-parca-", ".pdf", tempDir)
                 chunks += chunk
                 chunk.outputStream().use { chunkOutput ->
@@ -93,12 +133,21 @@ class PdfPageWriter(
                         renderWidthPx = renderWidthPx,
                         fromIndex = range.first,
                         toIndex = range.last + 1,
+                        onProgress = onProgress,
+                        isCancelled = isCancelled,
                     )
                 }
-                // Metin katmanı parça başına eklenir: birleşik PDF hiçbir zaman byte dizisine
-                // alınmaz, büyük çıktılarda Java yığını taşmaz.
-                addTextLayerToChunk(chunk, texts?.subList(range.first, range.last + 1))
             }
+
+            if (texts != null) onProgress(PdfExportProgress(PdfExportPhase.TEXT, 0, plan.pageCount))
+            ranges.forEachIndexed { index, range ->
+                checkCancelled(isCancelled)
+                addTextLayerToChunk(chunks[index], texts?.subList(range.first, range.last + 1))
+                onProgress(PdfExportProgress(PdfExportPhase.TEXT, range.last + 1, plan.pageCount))
+            }
+
+            checkCancelled(isCancelled)
+            onProgress(PdfExportProgress(PdfExportPhase.MERGE, plan.pageCount, plan.pageCount))
             val merged = File.createTempFile("pdf-birlesik-", ".pdf", tempDir)
             try {
                 mergeChunks(chunks, merged, tempDir)
@@ -151,10 +200,13 @@ class PdfPageWriter(
         renderWidthPx: Int,
         fromIndex: Int,
         toIndex: Int,
+        onProgress: (PdfExportProgress) -> Unit,
+        isCancelled: () -> Boolean,
     ) {
         val document = PdfDocument()
         try {
             for (index in fromIndex until toIndex) {
+                checkCancelled(isCancelled)
                 val entry = plan.entryAt(index)
                 val pageNumber = index - fromIndex + 1
                 when (val page = entry.page) {
@@ -181,6 +233,7 @@ class PdfPageWriter(
                         }
                     }
                 }
+                onProgress(PdfExportProgress(PdfExportPhase.RENDER, index + 1, plan.pageCount))
             }
             document.writeTo(output)
         } finally {
@@ -312,6 +365,10 @@ class PdfPageWriter(
                 else -> error("Döndürme 90°'nin katı olmalı: $rotation")
             }
         }
+    }
+
+    private fun checkCancelled(isCancelled: () -> Boolean) {
+        if (isCancelled()) throw PdfExportCancelled()
     }
 
     companion object {

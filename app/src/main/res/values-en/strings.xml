@@ -103,6 +103,11 @@
     <string name="pdf_export">Export</string>
     <string name="pdf_export_page">This page</string>
     <string name="pdf_exporting">Exporting…</string>
+    <string name="pdf_exporting_title">Exporting</string>
+    <string name="pdf_export_progress">Page %1$d of %2$d</string>
+    <string name="pdf_export_text_layer">Adding searchable text…</string>
+    <string name="pdf_export_merging">Merging pages…</string>
+    <string name="pdf_export_cancelled">Export cancelled</string>
     <string name="pdf_exported">PDF exported</string>
     <string name="pdf_export_failed">Could not export the PDF</string>
     <string name="pdf_save_failed">Could not save the annotation</string>

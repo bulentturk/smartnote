@@ -103,6 +103,11 @@
     <string name="pdf_export">Dışa aktar</string>
     <string name="pdf_export_page">Bu sayfa</string>
     <string name="pdf_exporting">Aktarılıyor…</string>
+    <string name="pdf_exporting_title">Dışa aktarılıyor</string>
+    <string name="pdf_export_progress">Sayfa %1$d / %2$d</string>
+    <string name="pdf_export_text_layer">Aranabilir metin ekleniyor…</string>
+    <string name="pdf_export_merging">Sayfalar birleştiriliyor…</string>
+    <string name="pdf_export_cancelled">Dışa aktarma iptal edildi</string>
     <string name="pdf_exported">PDF dışa aktarıldı</string>
     <string name="pdf_export_failed">PDF dışa aktarılamadı</string>
     <string name="pdf_save_failed">Açıklama kaydedilemedi</string>

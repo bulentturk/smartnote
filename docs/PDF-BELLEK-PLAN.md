@@ -1,6 +1,6 @@
 # PDF — 100+ sayfada bellek azaltımı ve ilerleme göstergesi: uygulama planı
 
-Durum: Adım 0–1 tamam, Adım 2 Adım 1 içinde çözüldü, Adım 3 kapandı (gerekmedi), sırada Adım 4 (2026-12-06) · Bağlı karar: [ADR-0004](ADR/0004-gelismis-pdf-duzenleme.md) · Yol haritası: [ROADMAP](../ROADMAP.md) Faz 2
+Durum: Adım 0–4 tamam, sırada Adım 5 (ADR ikinci ölçüm ve kapatma) (2026-12-06) · Bağlı karar: [ADR-0004](ADR/0004-gelismis-pdf-duzenleme.md) · Yol haritası: [ROADMAP](../ROADMAP.md) Faz 2
 
 Bu belge, ADR-0004'ün 120 sayfalık ölçümünden sonra açık bırakılan iki işi sıraya koyar:
 dışa aktarmanın belleğini sayfa sayısından bağımsız hale getirmek ve uzun dışa aktarmada
@@ -102,8 +102,9 @@ yalnızca sayfaların hangi `PdfDocument`'a gittiği ve çıktının nasıl birl
 
 **İş**
 
-1. `PdfExportOptions` data class'ı: `renderWidthPx`, `chunkPages`, `tempDir`, `onProgress`,
-   `isCancelled`. Varsayılanlar bugünkü davranışı korur; testler "tek parça" modunu kullanabilir.
+1. İlerleme ve iptal geri çağrıları: `onProgress`, `isCancelled`. Uygulamada ayrı bir
+   `PdfExportOptions` sınıfı yerine mevcut `write(...)` imzasına varsayılanlı iki parametre
+   eklendi; böylece hiçbir çağıran değişmedi. Varsayılanlar bugünkü davranışı korur.
 2. Her `chunkPages` sayfa için yeni `PdfDocument`: sayfaları çiz, `writeTo(FileOutputStream)`,
    `close()`. Bitmap zaten sayfa sonunda `recycle()` ediliyor; parça dosyası yazılınca belge
    bellekte bırakılır.
@@ -210,6 +211,26 @@ Bellek işinden sonra, çünkü raporlanacak aşamalar (parça çizimi, birleşt
   `message == EXPORTED`; iptalde `EXPORT_CANCELLED`.
 - UI elle: 120 sayfada çubuk akıyor mu, iptal ≤ 1 sn etkili mi, sonrasında düğmeler açılıyor mu.
   Zamanlamaya duyarlı olduğu için otomatik Compose testi eklenmez.
+
+### Adım 4 sonucu — ilerleme ve iptal (2026-12-06)
+
+- Aşamalar ayrıldı: **RENDER** (sayfa başına 1..N), **TEXT** (parça başına), **MERGE**
+  (birleştirme öncesi toplam). İptal her sayfa ve aşama sınırında kontrol edilir;
+  `PdfExportCancelled` fırlatılır, parçalar `finally`'de silinir ve çıktı akışına hiçbir şey
+  yazılmaz.
+- `PdfViewModel`: `exportPhase`, `exportDone`, `exportTotal`, `cancelExport()` ve
+  `PdfMessage.EXPORT_CANCELLED`. İptalde SAF hedefi `delete(uri)` ile silinmeye çalışılır.
+- `PdfScreen`: dışa aktarma sırasında kapatılamaz diyalog — belirgin çubuk ve "Sayfa X / N"
+  (RENDER), belirsiz çubuk ve aşama metni (TEXT/MERGE), **İptal** düğmesi. TR/EN metinleri eklendi.
+- Cihaz doğrulaması (SM-X920): `PdfExportProgressTest` 2 test (ilerleme 0, 1..30 sırası ve aşama
+  sırası; iptalde çıktı 0 bayt, geçici dosya yok), `PdfExportViewModelTest` 2 test (40 sayfa
+  `EXPORTED` + RENDER/MERGE aşamaları ve toplam 40; 60 sayfada iptal → `EXPORT_CANCELLED`, hedef
+  boş). `PdfPageManagementTest`, `PdfPageWriterChunkTest` ve `PdfSearchableExportTest` (4 test)
+  yeşil kaldı.
+- Sınırlar: iptal, sürmekte olan tek sayfa render'ını veya birleştirmeyi kesemez; en geç bir
+  sayfa/aşama sınırında durur. İptalde SAF sağlayıcısı silmeye izin vermezse boş dosya kalabilir.
+  Arayüz kartı elle (ekranda) kontrol edilmedi; zamanlamaya duyarlı olduğu için otomatik Compose
+  testi eklenmedi. Yazıcı yeniden düzenlendiği için süre/bellek Adım 5'te yeniden ölçülecek.
 
 ## Adım 5 — Cihaz ölçümü, belge ve kapatma
 

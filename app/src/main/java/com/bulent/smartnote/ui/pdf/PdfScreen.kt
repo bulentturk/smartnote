@@ -28,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -68,6 +69,7 @@ import com.bulent.smartnote.core.model.PageId
 import com.bulent.smartnote.core.ui.component.SmartnoteTopBar
 import com.bulent.smartnote.ink.InkSurface
 import com.bulent.smartnote.pdf.PdfCrop
+import com.bulent.smartnote.pdf.PdfExportPhase
 import com.bulent.smartnote.pdf.PdfInkMapper
 import com.bulent.smartnote.pdf.PdfPageLayout
 import com.bulent.smartnote.pdf.PdfPlanEntry
@@ -228,6 +230,15 @@ private fun PdfScreenContent(
                 }
 
                 else -> PdfPageContent(state = state, viewModel = viewModel)
+            }
+
+            if (state.exporting) {
+                PdfExportProgressDialog(
+                    phase = state.exportPhase,
+                    done = state.exportDone,
+                    total = state.exportTotal,
+                    onCancel = viewModel::cancelExport,
+                )
             }
 
             state.message?.let { message ->
@@ -733,6 +744,49 @@ private fun CropSlider(
     }
 }
 
+/** Uzun dışa aktarmada sayfa sayacı, aşama metni ve iptal düğmesi; dışarı dokunmakla kapanmaz. */
+@Composable
+private fun PdfExportProgressDialog(
+    phase: PdfExportPhase?,
+    done: Int,
+    total: Int,
+    onCancel: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = {},
+        title = { Text(stringResource(R.string.pdf_exporting_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (phase == PdfExportPhase.RENDER) {
+                    LinearProgressIndicator(
+                        progress = {
+                            if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(stringResource(R.string.pdf_export_progress, done, total))
+                } else {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    Text(
+                        text = stringResource(
+                            when (phase) {
+                                PdfExportPhase.TEXT -> R.string.pdf_export_text_layer
+                                PdfExportPhase.MERGE -> R.string.pdf_export_merging
+                                else -> R.string.pdf_exporting
+                            },
+                        ),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onCancel) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
 @Composable
 private fun PdfRangeDialog(
     spec: String,
@@ -773,6 +827,7 @@ private fun PdfMessage.textResource(): Int = when (this) {
     PdfMessage.MERGE_FAILED -> R.string.pdf_merge_failed
     PdfMessage.EXPORT_FAILED -> R.string.pdf_export_failed
     PdfMessage.EXPORTED -> R.string.pdf_exported
+    PdfMessage.EXPORT_CANCELLED -> R.string.pdf_export_cancelled
     PdfMessage.SAVE_FAILED -> R.string.pdf_save_failed
     PdfMessage.RANGE_INVALID -> R.string.pdf_range_invalid
     PdfMessage.PAGE_REMOVED -> R.string.pdf_page_removed

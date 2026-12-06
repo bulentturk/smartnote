@@ -11,6 +11,9 @@ import com.bulent.smartnote.document.PdfAnnotationRepository
 import com.bulent.smartnote.pdf.PdfAnnotationStroke
 import com.bulent.smartnote.pdf.PdfCrop
 import com.bulent.smartnote.pdf.PdfDocumentSource
+import com.bulent.smartnote.pdf.PdfExportCancelled
+import com.bulent.smartnote.pdf.PdfExportPhase
+import com.bulent.smartnote.pdf.PdfExportProgress
 import com.bulent.smartnote.pdf.PdfFingerprint
 import com.bulent.smartnote.pdf.PdfPagePlan
 import com.bulent.smartnote.pdf.PdfPageSize
@@ -26,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * PDF görüntüleyici durumu. Açıklamalar sayfa puntosunda tutulur ve oturum boyunca bellekte kalır.
@@ -48,6 +52,9 @@ data class PdfUiState(
     val cropPreview: Bitmap? = null,
     val loading: Boolean = false,
     val exporting: Boolean = false,
+    val exportPhase: PdfExportPhase? = null,
+    val exportDone: Int = 0,
+    val exportTotal: Int = 0,
     val message: PdfMessage? = null,
 )
 
@@ -56,6 +63,7 @@ enum class PdfMessage {
     MERGE_FAILED,
     EXPORT_FAILED,
     EXPORTED,
+    EXPORT_CANCELLED,
     SAVE_FAILED,
     RANGE_INVALID,
     PAGE_REMOVED,
@@ -85,6 +93,9 @@ class PdfViewModel(
     /** Açık PDF ve birleştirilen PDF'ler; sıra plandaki belge indeksleriyle aynıdır. */
     private val sources = mutableListOf<PdfDocumentSource>()
     private val writeLock = Mutex()
+
+    /** Kooperatif iptal bayrağı: yazıcı sayfa/aşama sınırında kontrol eder. */
+    private val exportCancelled = AtomicBoolean(false)
 
     private val openedSource: PdfDocumentSource? get() = sources.firstOrNull()
 
@@ -292,23 +303,70 @@ class PdfViewModel(
         }
         val annotations = snapshot.annotations
         val writerSources = sources.toList()
+        exportCancelled.set(false)
         viewModelScope.launch {
-            _state.update { it.copy(exporting = true, message = null) }
-            val success = withContext(Dispatchers.IO) {
-                runCatching {
+            _state.update {
+                it.copy(
+                    exporting = true,
+                    message = null,
+                    exportPhase = PdfExportPhase.RENDER,
+                    exportDone = 0,
+                    exportTotal = selected.pageCount,
+                )
+            }
+            val outcome = withContext(Dispatchers.IO) {
+                try {
                     appContext.contentResolver.openOutputStream(uri)?.use { output ->
                         PdfPageWriter(sources = writerSources, context = appContext).write(
                             output = output,
                             plan = selected,
                             annotations = annotations,
+                            onProgress = ::publishExportProgress,
+                            isCancelled = { exportCancelled.get() },
                         )
                     } ?: error("Çıktı akışı açılamadı")
-                }.isSuccess
+                    ExportOutcome.EXPORTED
+                } catch (cancelled: PdfExportCancelled) {
+                    ExportOutcome.CANCELLED
+                } catch (error: Throwable) {
+                    ExportOutcome.FAILED
+                }
+            }
+            if (outcome == ExportOutcome.CANCELLED) {
+                // SAF akışı kapatıldıktan sonra oluşan boş/yarım dosyayı silmeyi dene; bazı
+                // sağlayıcılar silmeye izin vermez, bu durumda mesaj yine iptal olarak gösterilir.
+                runCatching { appContext.contentResolver.delete(uri, null, null) }
             }
             _state.update {
                 it.copy(
                     exporting = false,
-                    message = if (success) PdfMessage.EXPORTED else PdfMessage.EXPORT_FAILED,
+                    exportPhase = null,
+                    exportDone = 0,
+                    exportTotal = 0,
+                    message = when (outcome) {
+                        ExportOutcome.EXPORTED -> PdfMessage.EXPORTED
+                        ExportOutcome.CANCELLED -> PdfMessage.EXPORT_CANCELLED
+                        ExportOutcome.FAILED -> PdfMessage.EXPORT_FAILED
+                    },
+                )
+            }
+        }
+    }
+
+    /** Kullanıcı "İptal"e bastığında çağrılır; yazıcı en geç bir sayfa sınırında durur. */
+    fun cancelExport() {
+        if (_state.value.exporting) exportCancelled.set(true)
+    }
+
+    private fun publishExportProgress(progress: PdfExportProgress) {
+        _state.update { state ->
+            if (!state.exporting) {
+                state
+            } else {
+                state.copy(
+                    exportPhase = progress.phase,
+                    exportDone = progress.completedPages,
+                    exportTotal = progress.totalPages,
                 )
             }
         }
@@ -367,6 +425,8 @@ class PdfViewModel(
         /** Kırpma diyalogu önizlemesinin genişliği (piksel). */
         const val CROP_PREVIEW_WIDTH = 1200
     }
+
+    private enum class ExportOutcome { EXPORTED, CANCELLED, FAILED }
 }
 
 private fun List<PdfAnnotationRecord>.toUiAnnotations(): Map<Int, List<PdfAnnotationStroke>> =
