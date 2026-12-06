@@ -142,16 +142,45 @@ geri okunması kaydedildi.
 - **Orijinal korunur:** çıktı her zaman ayrı dosyaya yazılır; kaynak PDF'e yazılmaz. Dışa aktarma seçenekleri: tüm plan, tek sayfa, aralık (`1-3,5`).
 - **Arayüz:** görüntüleyicide **Sayfalar** paneli (satır bazında ⟲ ↻ ↑ ↓ Kırp Sil, boş sayfa ekleme, birleştirme, planı sıfırlama), kırpma diyalogu (önizleme + dört oran kaydırıcısı), aralık diyalogu ve **Dışa aktar** menüsü.
 
-**Sınırlar (ölçülmedi / yapılmadı):** içerik akışı yeniden yazılmadığı için çıktı sayfaları görüntüdür — metin seçilebilir kalır (görünmez katman) ama vektörel metin kalitesinde değildir; dosya boyutu büyür. Açıklamalar sayfa kimliği yerine kaynak sayfa + konumla taşındığı için yeniden sıralama/silme sonrası hangi açıklamanın hangi sayfaya düştüğü cihaz testinde piksel bandıyla doğrulandı. 100+ sayfalık dosyada süre/bellek ölçümü **hâlâ yapılmadı** (aşağıdaki adım 4 açık). `PdfPagePlan` için 24 birim testi yeşil; `:app:compileDebugKotlin` ve `:app:compileDebugAndroidTestKotlin` geçiyor.
+**Sınırlar (ölçülmedi / yapılmadı):** içerik akışı yeniden yazılmadığı için çıktı sayfaları görüntüdür — metin seçilebilir kalır (görünmez katman) ama vektörel metin kalitesinde değildir; dosya boyutu büyür. Açıklamalar sayfa kimliği yerine kaynak sayfa + konumla taşındığı için yeniden sıralama/silme sonrası hangi açıklamanın hangi sayfaya düştüğü cihaz testinde piksel bandıyla doğrulandı. 100+ sayfalık dosyada süre/bellek 2026-12-06'da ölçüldü (aşağıdaki adım 4 ve ölçüm bölümü). `PdfPagePlan` için 24 birim testi yeşil; `:app:compileDebugKotlin` ve `:app:compileDebugAndroidTestKotlin` geçiyor.
 
 **Cihaz doğrulaması (2026-12-06, SM-X920 / Android 16, `PdfPageManagementTest`):** 3 sayfalık kaynak + 2 sayfalık ek belge üzerinde `sil(1) → taşı(0,1) → döndür(0) → kırp(1) → araya boş sayfa → belge ekle` planı 5 sayfaya yazıldı. Sayfa boyutları ve sırası beklenenle eşleşti (`400×300, 150×320, 300×400, 200×300, 200×300`); döndürülen sayfada kaynak sol-üstteki kırmızı işaret sağ üste taşındı (sol üst/alt beyaz); kırpılan sayfada mürekkep açıklaması doğru piksel bandında çıktı, yanlış bantta koyu piksel yok; boş sayfa tamamen beyaz; metin katmanı sırasıyla `Sayfa 3 / Sayfa 1 / (boş) / Ek 1 / Ek 2` ve silinen `Sayfa 2` çıktıda yok. Çıktı PDF'i `adb` ile dışa alınıp cihazda **Adobe Acrobat**'ta açıldı; döndürülmüş sayfa, kırmızı işaret ve metin doğru göründü.
+
+## Ölçüm — 100+ sayfada süre ve bellek (2026-12-06)
+
+Doğrulama adımı 4, SM-X920'de (Android 16, 11,8 GB RAM, uygulamanın bellek sınıfı 256 MB) `PdfPageScaleTest` ile ölçüldü. Sentetik 120 sayfalık A4 kaynak (65 KB; her sayfada başlık şeridi, sayfa numarası ve 14 satır metin) üretim varsayılanlarıyla (`renderWidthPx = 1600`, aranabilir metin katmanı açık, açıklama yok) dışa aktarıldı. Plan kimlik + 10 sayfada döndürme + 1 sayfada kırpma içeriyor, böylece sayfa sayısı 120 kalıyor; dönüşümlerin ek maliyeti ayrı ölçülmedi. Süre `SystemClock.elapsedRealtime`, bellek 20 ms aralıkla `Debug.getMemoryInfo` ve `Debug.getNativeHeapAllocatedSize` örneklenerek alındı. **Tek koşu**; eşik iddiası yoktur, süre cihaz ve önbellek durumuna göre değişir.
+
+| Ölçüm | Değer |
+| --- | --- |
+| Sayfa sayısı | 120 (A4) |
+| Kaynak boyutu | 65 KB |
+| Kaynak PDF üretimi (test yardımcısı) | 355 ms |
+| Açılış — sayfa boyutları dahil | 984 ms |
+| Dışa aktarma — raster + metin katmanı | 13.751 ms |
+| Sayfa başına | ≈115 ms |
+| Çıktı boyutu | 16.120 KB (16,5 MB), kaynağın ≈250 katı |
+| PSS | taban 129 MB → tepe 1.763 MB (**fark 1.634 MB**) |
+| Java yığını | taban 5 MB → tepe 109 MB (sınır 256 MB) |
+| Native heap | taban 7 MB → tepe 1.625 MB |
+| Doğruluk | Çıktı 120 sayfa; ilk/son sayfanın metin katmanı (`Sayfa 001`, `Sayfa 120`) okundu |
+
+**Ölçülen sonuçlar**
+
+- **Süre doğrusala yakın:** 120 sayfa ≈13,7 s, sayfa başına ≈115 ms. 100+ sayfalık dışa aktarmada ilerleme göstergesi olmadan arayüz donmuş görünür; bugünkü dışa aktarma diyalogu ilerleme yüzdesi göstermiyor.
+- **Asıl kısıt bellek, süre değil:** PSS farkının neredeyse tamamı native heap (1.625 MB). `PdfDocument` sayfaları sıkıştırmadan biriktirdiği için maliyet sayfa başına ≈14 MB (1600 px genişlikte A4 bitmap) ve sayfa sayısıyla doğrusal büyüyor. 11,8 GB RAM'li tablette tamamlandı; 4 GB sınıfı cihazlarda 100+ sayfa OOM riski taşır. Bu ölçümde OOM görülmedi.
+- **Java yığını sınırda değil:** tepe 109 MB / 256 MB; yani darboğaz uygulama heap'i değil, `PdfDocument`'ın native tarafı.
+- **Çıktı büyümesi belirgin:** 65 KB kaynak → 16,5 MB çıktı (≈250 kat), çünkü sayfalar görüntü olarak yazılıyor; görünmez metin katmanı bu boyutun küçük bir kısmı.
+- **Açılış makul:** 120 sayfanın boyutlarını okumak 984 ms; dışa aktarma süresinin yanında küçük.
+- **Kapsam sınırı:** kaynak metin ağırlıklı sentetik bir dosya; taranmış ya da görsel ağırlıklı PDF'lerde raster çıktı ve bellek daha büyük olur. Soğuk/ıcak önbellek ayrımı ve ikinci koşu yapılmadı; ölçüm `PdfPageScaleTest` ile yinelenebilir.
+
+**Sonuç:** Sayfa yönetimi 120 sayfada doğru çalışıyor ve kabul edilebilir sürede bitiyor, ancak bellek kullanımı sayfa sayısıyla doğrusal ve yüksek. Bellek azaltımı (daha düşük render genişliği, sayfa sayfa akış) ve ilerleme göstergesi bu ADR'nin kapsamı dışında bırakıldı; 100+ sayfada güvenilir kullanım için ayrı bir iyileştirme maddesi gerekir.
 
 ## Doğrulama adımları (§6.3 sayfa yönetimi)
 
 1. Bir PDF'te sayfa sil, yeniden sırala, döndür, kırp; kaydet ve başka okuyucuda aç. — *Yapıldı (2026-12-06): cihaz testi + Adobe Acrobat.*
 2. İki PDF'i birleştir, bir PDF'i aralıklarla böl; sayfa sayıları ve sıra eşleşsin. — *Birleştirme cihaz testinde; aralıkla bölme yalnız birim testlerinde.*
 3. İşlem sırasında açıklama katmanı (`pdf_annotation`) ve metin katmanı bozulmasın; sayfa kimliği değişen açıklamalar raporlanır. — *Mürekkep ve metin katmanı cihaz testinde doğrulandı.*
-4. 100+ sayfalık dosyada süre ve bellek ölçülür, sonuç bu ADR'ye yazılır. — *Açık.*
+4. 100+ sayfalık dosyada süre ve bellek ölçülür, sonuç bu ADR'ye yazılır. — *Yapıldı (2026-12-06): `PdfPageScaleTest`, 120 sayfa, 13.751 ms (≈115 ms/sayfa), tepe PSS +1.634 MB; ayrıntılar yukarıdaki ölçüm bölümünde.*
 5. Orijinal dosya değişmeden kalır (SHA-256); çıktı ayrı dosyaya yazılır.
 
 ## Doğrulama adımları (§6.4, yalnızca ileride açılırsa)
