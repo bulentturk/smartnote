@@ -1,6 +1,6 @@
 # PDF — 100+ sayfada bellek azaltımı ve ilerleme göstergesi: uygulama planı
 
-Durum: Adım 0 tamam (2026-12-06), Adım 1 sırada · Bağlı karar: [ADR-0004](ADR/0004-gelismis-pdf-duzenleme.md) · Yol haritası: [ROADMAP](../ROADMAP.md) Faz 2
+Durum: Adım 0–1 tamam, Adım 2 Adım 1 içinde çözüldü, Adım 3 kapandı (gerekmedi), sırada Adım 4 (2026-12-06) · Bağlı karar: [ADR-0004](ADR/0004-gelismis-pdf-duzenleme.md) · Yol haritası: [ROADMAP](../ROADMAP.md) Faz 2
 
 Bu belge, ADR-0004'ün 120 sayfalık ölçümünden sonra açık bırakılan iki işi sıraya koyar:
 dışa aktarmanın belleğini sayfa sayısından bağımsız hale getirmek ve uzun dışa aktarmada
@@ -124,7 +124,36 @@ yalnızca sayfaların hangi `PdfDocument`'a gittiği ve çıktının nasıl birl
 
 **Bitiş:** 120 sayfada tepe PSS ≤ 350 MB; 360 sayfada tepe PSS artışı ≤ %20; doğruluk testleri yeşil.
 
-## Adım 2 — Metin katmanını dosya üzerinden ekle
+### Adım 1 sonucu — parçalı yazma (2026-12-06)
+
+`PdfPageWriter` sayfaları `DEFAULT_CHUNK_PAGES = 8` kadarlık `PdfDocument`'lara çizip geçici
+dosyalara yazıyor; parçalar `PDFMergerUtility.mergeDocuments(setupMixed(64 MB))` ile birleştiriliyor.
+Metin katmanı **parça başına** eklenip sonra birleştiriliyor; böylece birleşik PDF hiçbir zaman
+byte dizisine alınmıyor. Plan parça boyundan küçükse eski tek belge yolu kullanılıyor.
+
+| Koşul | Süre | Sayfa başına | PSS farkı | Native tepe | Java tepe |
+| --- | --- | --- | --- | --- | --- |
+| 120 sayfa, parça 4 | 11.124 ms | 92 ms | +113 MB | 79 MB | 64/256 MB |
+| **120 sayfa, parça 8** | **10.085 ms** | **84 ms** | **+148 MB** | 134 MB | 67/256 MB |
+| 120 sayfa, parça 16 | 10.869 ms | 90 ms | +227 MB | 243 MB | 77/256 MB |
+| 360 sayfa, parça 8 | 31.764 ms | 88 ms | +148 MB | 135 MB | 154/256 MB |
+
+- 120 sayfada PSS farkı 1.634 → 148 MB (−%91); 360 sayfada da +148 MB: bellek sayfa sayısından
+  bağımsız, 360/120 tepe oranı %104 (hedef ≤ %120).
+- Süre sayfa başına 84–92 ms (taban 80 ms); birleştirme ve parça başına katman payı ≈%5–15,
+  hedef ≤ 150 ms.
+- Çıktı 16.205 KB (taban 16.139 KB, +%0,4); parça başına metin katmanı yazı tipi nesnesi ekliyor.
+- Doğruluk: `PdfPageManagementTest` (5 sayfa; döndürme, kırpma, boş sayfa, birleştirme, açıklama,
+  metin katmanı) ve `PdfSearchableExportTest` (4 test) yeşil. Yeni `PdfPageWriterChunkTest`, tek
+  parça / 1 / 2 sayfalık parçalarda sayfa boyutu, metin katmanı ve **tüm sayfa piksellerinin** aynı
+  olduğunu doğruluyor.
+- İlk 360 koşusu katmansız çıktı: 49 MB birleşik PDF'e metin katmanı Java yığınında eklenemedi
+  (255/256 MB) ve yazıcı hatayı yutup katmansız yazdı. Katman parça başına uygulanınca sorun
+  kalktı (Java tepe 154 MB). `PdfPageScaleTest.verifyOutput` de çıktıyı byte dizisi yerine
+  dosyadan okuyor.
+- Sınır: 4 GB sınıfı cihaz denenmedi; vekil olarak 360 sayfa koşusu kullanıldı.
+
+## Adım 2 — Metin katmanını dosya üzerinden ekle (Adım 1 içinde çözüldü)
 
 Parçalama bitse bile `ByteArrayOutputStream` + `addTextLayer(ByteArray)` deseni çıktı boyutuyla
 doğrusal iki kopya üretiyor.
@@ -133,13 +162,20 @@ doğrusal iki kopya üretiyor.
 (`PDDocument.load(file)` + `save(file)`); `PdfPageWriter` birleştirme sonrası bu yolu kullansın.
 Eski byte API'si testler için korunur. Katman eklenemezse davranış aynı: uyarı logu + katmansız çıktı.
 
-**Doğrulama:** `PdfPageManagementTest.verifyTextLayer` ve `PdfSearchableExportTest` yeşil; ölçümde
-"metin katmanı" aşaması ayrı raporlanır ve önceki aşamayla çakışmadığı görülür; 360 sayfada çıktı
-32 MB'ı aşsa da katman eklenir (bugünkü sınır yalnız kaynak okuması için).
+**Durum (2026-12-06):** Ayrı bir dosya API'si gerekmedi. Metin katmanı her parça PDF'ine
+(≈1,4 MB) eklenip parçalar sonra birleştiriliyor; bellekte tek bir büyük PDF oluşmuyor. Adım 1
+sonucundaki 360 sayfa koşusu katmanın 49 MB çıktıda da eklendiğini gösteriyor. Kaynak metnini
+çıkarma yolu (≤ 32 MB byte okuma) aynı kaldı; daha büyük kaynaklar gerekirse yeniden açılır.
 
-## Adım 3 — Render genişliği kararı (koşullu)
+**İlk plan doğrulaması:** `PdfPageManagementTest.verifyTextLayer` ve `PdfSearchableExportTest` yeşil;
+360 sayfada çıktı 32 MB'ı aşsa da katman eklenir (bugünkü sınır yalnız kaynak okuması için).
+
+## Adım 3 — Render genişliği kararı (koşullu) — kapatıldı, gerekmedi
 
 **Kapı:** Adım 1–2 sonunda 360 sayfada tepe PSS hedefin altındaysa bu adım yapılmaz, 1600 px kalır.
+
+**Sonuç (2026-12-06):** 360 sayfada tepe PSS 280 MB, 120 sayfada 269 MB; oran %104 (hedef ≤ %120).
+1600 px varsayılanı değişmedi; bu adım yapılmadı.
 
 **İş:** Varsayılan 1600 → 1200 px (A4'te ≈145 DPI); tek yerden `DEFAULT_RENDER_WIDTH`. Kullanıcıya
 ayar eklenmez.

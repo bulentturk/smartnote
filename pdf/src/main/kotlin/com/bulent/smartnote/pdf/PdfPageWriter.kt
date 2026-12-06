@@ -6,7 +6,11 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
+import com.tom_roush.pdfbox.io.MemoryUsageSetting
+import com.tom_roush.pdfbox.multipdf.PDFMergerUtility
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
 import java.io.OutputStream
 import kotlin.math.roundToInt
 
@@ -14,6 +18,11 @@ import kotlin.math.roundToInt
  * [PdfPagePlan]'ı raster bir PDF'e yazar: her plan girdisi için kaynak sayfa (ya da boş sayfa)
  * çizilir, döndürme/kırpma uygulanır ve açıklamalar vektörel olarak eklenir. Kaynak belgelere
  * dokunulmaz; çıktı ayrı bir akışa yazılır.
+ *
+ * Bellek, sayfa sayısından bağımsız tutulur: sayfalar [chunkPages] kadarlık parçalar hâlinde ayrı
+ * `PdfDocument`'lara çizilip geçici dosyalara yazılır, parçalar `PDFMergerUtility` ile sırayla
+ * birleştirilir. Tek bir `PdfDocument` yalnızca plan parça boyundan küçükse kullanılır; böylece
+ * küçük dışa aktarmalar fazladan geçici dosya ve birleştirme maliyeti ödemez.
  *
  * [sources] sırası planın belge indeksleriyle aynı olmalıdır: 0 açık PDF, sonrakiler birleştirilen
  * PDF'ler. Açıklamalar yalnızca açık PDF'in (belge 0) sayfalarına, kaynak sayfa indeksiyle çizilir.
@@ -31,38 +40,123 @@ class PdfPageWriter(
         plan: PdfPagePlan,
         annotations: Map<Int, List<PdfAnnotationStroke>>,
         renderWidthPx: Int = PdfDocumentSource.DEFAULT_RENDER_WIDTH,
+        chunkPages: Int = DEFAULT_CHUNK_PAGES,
     ) {
         require(renderWidthPx > 0) { "Hedef genişlik pozitif olmalı" }
         require(plan.pageCount > 0) { "Dışa aktarılacak sayfa yok" }
         require(plan.documentCount <= sources.size) { "Plan için kaynak belge eksik" }
-
-        val raster = ByteArrayOutputStream()
-        writeRasterPdf(raster, plan, annotations, renderWidthPx)
+        require(chunkPages > 0) { "Parça sayfası pozitif olmalı" }
 
         val texts = searchableTexts(plan)
-        if (texts == null) {
-            output.write(raster.toByteArray())
-            return
+        if (chunkPages >= plan.pageCount) {
+            writeSingleDocument(output, plan, annotations, renderWidthPx, texts)
+        } else {
+            writeChunked(output, plan, annotations, renderWidthPx, chunkPages, texts)
         }
-        val searchable = runCatching {
-            PdfTextLayer.addTextLayer(raster.toByteArray(), texts)
-        }.getOrElse { error ->
-            android.util.Log.w("PdfPageWriter", "Aranabilir metin katmanı eklenemedi", error)
-            raster.toByteArray()
-        }
-        output.write(searchable)
     }
 
+    /** Küçük planlar için doğrudan akışa yazan yol; geçici dosya oluşturmaz. */
+    private fun writeSingleDocument(
+        output: OutputStream,
+        plan: PdfPagePlan,
+        annotations: Map<Int, List<PdfAnnotationStroke>>,
+        renderWidthPx: Int,
+        texts: List<String>?,
+    ) {
+        val raster = ByteArrayOutputStream()
+        writeRasterPdf(raster, plan, annotations, renderWidthPx, fromIndex = 0, toIndex = plan.pageCount)
+        writeWithTextLayer(raster.toByteArray(), texts, output)
+    }
+
+    /** Sayfaları parça parça geçici dosyalara yazar, birleştirir, sonra metin katmanını ekler. */
+    private fun writeChunked(
+        output: OutputStream,
+        plan: PdfPagePlan,
+        annotations: Map<Int, List<PdfAnnotationStroke>>,
+        renderWidthPx: Int,
+        chunkPages: Int,
+        texts: List<String>?,
+    ) {
+        val tempDir = context.cacheDir
+        ensureTempSpace(tempDir, plan.pageCount)
+
+        val chunks = mutableListOf<File>()
+        try {
+            chunkRanges(plan.pageCount, chunkPages).forEach { range ->
+                val chunk = File.createTempFile("pdf-parca-", ".pdf", tempDir)
+                chunks += chunk
+                chunk.outputStream().use { chunkOutput ->
+                    writeRasterPdf(
+                        output = chunkOutput,
+                        plan = plan,
+                        annotations = annotations,
+                        renderWidthPx = renderWidthPx,
+                        fromIndex = range.first,
+                        toIndex = range.last + 1,
+                    )
+                }
+                // Metin katmanı parça başına eklenir: birleşik PDF hiçbir zaman byte dizisine
+                // alınmaz, büyük çıktılarda Java yığını taşmaz.
+                addTextLayerToChunk(chunk, texts?.subList(range.first, range.last + 1))
+            }
+            val merged = File.createTempFile("pdf-birlesik-", ".pdf", tempDir)
+            try {
+                mergeChunks(chunks, merged, tempDir)
+                merged.inputStream().use { input -> input.copyTo(output) }
+            } finally {
+                merged.delete()
+            }
+        } finally {
+            chunks.forEach { chunk -> chunk.delete() }
+        }
+    }
+
+    /** Parça PDF'ine kendi sayfalarının görünmez metnini yazar; başarısızsa parça katmansız kalır. */
+    private fun addTextLayerToChunk(chunk: File, texts: List<String>?) {
+        if (texts == null || texts.none { it.isNotBlank() }) return
+        runCatching {
+            chunk.writeBytes(PdfTextLayer.addTextLayer(chunk.readBytes(), texts))
+        }.onFailure { error ->
+            android.util.Log.w("PdfPageWriter", "Parça metin katmanı eklenemedi", error)
+        }
+    }
+
+    /** Parça PDF'lerini sırayla [destination] dosyasına birleştirir; sayfa sırası korunur. */
+    private fun mergeChunks(chunks: List<File>, destination: File, tempDir: File) {
+        val merger = PDFMergerUtility()
+        chunks.forEach { chunk -> merger.addSource(chunk) }
+        merger.destinationFileName = destination.absolutePath
+        val memory = MemoryUsageSetting.setupMixed(MERGE_MAIN_MEMORY_BYTES).apply {
+            setTempDir(tempDir)
+        }
+        merger.mergeDocuments(memory)
+    }
+
+    /** Parçalı yazma için geçici alanın yeteceğini kaba bir tahminle kontrol eder. */
+    private fun ensureTempSpace(dir: File, pageCount: Int) {
+        val estimated = pageCount * ESTIMATED_PAGE_BYTES + TEMP_HEADROOM_BYTES
+        val available = dir.usableSpace
+        if (available in 1 until estimated) {
+            throw IOException(
+                "Geçici alan yetersiz: ${available / 1024} KB, tahmini ${estimated / 1024} KB",
+            )
+        }
+    }
+
+    /** [fromIndex, toIndex) aralığını tek bir `PdfDocument`'a çizip [output] akışına yazar. */
     private fun writeRasterPdf(
         output: OutputStream,
         plan: PdfPagePlan,
         annotations: Map<Int, List<PdfAnnotationStroke>>,
         renderWidthPx: Int,
+        fromIndex: Int,
+        toIndex: Int,
     ) {
         val document = PdfDocument()
         try {
-            plan.entries.forEachIndexed { outputIndex, entry ->
-                val pageNumber = outputIndex + 1
+            for (index in fromIndex until toIndex) {
+                val entry = plan.entryAt(index)
+                val pageNumber = index - fromIndex + 1
                 when (val page = entry.page) {
                     is PdfPlanPage.Source -> writeSourcePage(
                         document = document,
@@ -149,6 +243,25 @@ class PdfPageWriter(
         }
     }
 
+    /** Aranabilir metin katmanını raster PDF'e ekleyip [output] akışına yazar. */
+    private fun writeWithTextLayer(
+        raster: ByteArray,
+        texts: List<String>?,
+        output: OutputStream,
+    ) {
+        if (texts == null) {
+            output.write(raster)
+            return
+        }
+        val searchable = runCatching {
+            PdfTextLayer.addTextLayer(raster, texts)
+        }.getOrElse { error ->
+            android.util.Log.w("PdfPageWriter", "Aranabilir metin katmanı eklenemedi", error)
+            raster
+        }
+        output.write(searchable)
+    }
+
     /** Plan sırasına göre aranabilir metin; hiçbir belgeden metin alınamazsa `null`. */
     private fun searchableTexts(plan: PdfPagePlan): List<String>? {
         val initialized = runCatching { PdfTextLayer.init(context) }.isSuccess
@@ -201,13 +314,37 @@ class PdfPageWriter(
         }
     }
 
-    private companion object {
+    companion object {
+        /** Bir `PdfDocument`'a çizilen en çok sayfa; bellek tavanını belirler. */
+        const val DEFAULT_CHUNK_PAGES = 8
+
+        /** Birleştirmede ana bellekte tutulacak üst sınır; aşan akışlar geçici dosyaya taşar. */
+        private const val MERGE_MAIN_MEMORY_BYTES = 64L * 1024 * 1024
+
+        /** Geçici alan tahmininde sayfa başına ayrılan pay (bayt). */
+        private const val ESTIMATED_PAGE_BYTES = 160L * 1024
+
+        /** Geçici alan tahminine eklenen güvenlik payı (bayt). */
+        private const val TEMP_HEADROOM_BYTES = 2L * 1024 * 1024
+
         /** Kırpma/ölçek için en küçük kaynak render genişliği (piksel). */
-        const val MIN_RENDER_WIDTH = 64
+        private const val MIN_RENDER_WIDTH = 64
 
         /** Bellek taşmasını önlemek için kaynak render genişliği üst sınırı (piksel). */
-        const val MAX_RENDER_WIDTH = 2400
+        private const val MAX_RENDER_WIDTH = 2400
 
         val FILTER_PAINT = Paint(Paint.FILTER_BITMAP_FLAG)
+    }
+}
+
+/**
+ * [pageCount] sayfayı [chunkPages] kadarlık, artan ve sayfaları tam bir kez kapsayan aralıklara
+ * böler. Son parça kısa olabilir.
+ */
+internal fun chunkRanges(pageCount: Int, chunkPages: Int): List<IntRange> {
+    require(pageCount > 0) { "Parçalanacak sayfa yok: $pageCount" }
+    require(chunkPages > 0) { "Parça sayfası pozitif olmalı: $chunkPages" }
+    return (0 until pageCount step chunkPages).map { start ->
+        start until minOf(start + chunkPages, pageCount)
     }
 }

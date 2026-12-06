@@ -32,7 +32,8 @@ import org.junit.runner.RunWith
  * 1600 px render genişliği ve aranabilir metin katmanı açık.
  *
  * Parametreler instrumentation argümanıyla verilir:
- * `-e pageCount 120 -e renderWidthPx 1600 -e runs 3` (varsayılanlar 120 / üretim genişliği / 3).
+ * `-e pageCount 120 -e renderWidthPx 1600 -e chunkPages 8 -e runs 3`
+ * (varsayılanlar 120 / üretim genişliği / `PdfPageWriter.DEFAULT_CHUNK_PAGES` / 3).
  * Her koşu ayrı ölçülür; rapor koşuları ve medyanı içerir. Eşik iddiası yoktur; süre cihaza ve
  * önbelleğe göre değişir. Sonuçlar `PdfScale` etiketiyle logcat'e ve
  * `cacheDir/olcum-<sayfa>-sayfa.txt` dosyasına yazılır. Doğruluk ayrıca sınanır: çıktı istenen
@@ -51,6 +52,7 @@ class PdfPageScaleTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val pageCount = argInt(ARG_PAGE_COUNT, DEFAULT_PAGE_COUNT)
         val renderWidthPx = argInt(ARG_RENDER_WIDTH, PdfDocumentSource.DEFAULT_RENDER_WIDTH)
+        val chunkPages = argInt(ARG_CHUNK_PAGES, PdfPageWriter.DEFAULT_CHUNK_PAGES)
         val runs = argInt(ARG_RUNS, DEFAULT_RUNS)
 
         val sourceFile = File(context.cacheDir, "olcum-kaynak-$pageCount.pdf").apply { delete() }
@@ -82,6 +84,7 @@ class PdfPageScaleTest {
                     outputFile = outputFile,
                     pageCount = pageCount,
                     renderWidthPx = renderWidthPx,
+                    chunkPages = chunkPages,
                     run = run,
                 )
             }
@@ -92,13 +95,14 @@ class PdfPageScaleTest {
         val report = summary(
             pageCount = pageCount,
             renderWidthPx = renderWidthPx,
+            chunkPages = chunkPages,
             sourceBytes = sourceBytes,
             buildMs = buildMs,
             openMs = openMs,
             measurements = measurements,
         )
         Log.i(TAG, report.trimEnd())
-        File(context.cacheDir, "olcum-$pageCount-sayfa.txt").writeText(report)
+        File(context.cacheDir, reportFileName(pageCount, chunkPages)).writeText(report)
 
         assertTrue("Ölçüm özeti üretilmeli", report.isNotBlank())
         assertEquals("Bütün koşular tamamlanmalı", runs, measurements.size)
@@ -116,6 +120,7 @@ class PdfPageScaleTest {
         outputFile: File,
         pageCount: Int,
         renderWidthPx: Int,
+        chunkPages: Int,
         run: Int,
     ): Measurement {
         System.gc()
@@ -131,6 +136,7 @@ class PdfPageScaleTest {
                     plan = plan,
                     annotations = emptyMap(),
                     renderWidthPx = renderWidthPx,
+                    chunkPages = chunkPages,
                 )
             }
         } finally {
@@ -156,13 +162,17 @@ class PdfPageScaleTest {
     private fun summary(
         pageCount: Int,
         renderWidthPx: Int,
+        chunkPages: Int,
         sourceBytes: Long,
         buildMs: Long,
         openMs: Long,
         measurements: List<Measurement>,
     ): String = buildString {
         appendLine("Adım 0 taban ölçümü (SM-X920)")
-        appendLine("sayfa: $pageCount, render genişliği: $renderWidthPx px, koşu: ${measurements.size}")
+        appendLine(
+            "sayfa: $pageCount, render genişliği: $renderWidthPx px, " +
+                "parça: $chunkPages sayfa, koşu: ${measurements.size}",
+        )
         appendLine("kaynak: ${sourceBytes / 1024} KB, üretim $buildMs ms")
         appendLine("açılış (sayfa boyutları dahil): $openMs ms")
         measurements.forEach { run ->
@@ -192,8 +202,7 @@ class PdfPageScaleTest {
             renderer.close()
             descriptor.close()
         }
-        val bytes = file.readBytes()
-        PDDocument.load(bytes).use { document ->
+        PDDocument.load(file).use { document ->
             val first = PDFTextStripper().apply {
                 startPage = 1
                 endPage = 1
@@ -229,6 +238,14 @@ class PdfPageScaleTest {
             ?: default
 
     private fun median(values: List<Long>): Long = values.sorted()[values.size / 2]
+
+    /** Varsayılan parça boyunda dosya adı planla uyumlu kalır; diğerlerinde parça eklenir. */
+    private fun reportFileName(pageCount: Int, chunkPages: Int): String =
+        if (chunkPages == PdfPageWriter.DEFAULT_CHUNK_PAGES) {
+            "olcum-$pageCount-sayfa.txt"
+        } else {
+            "olcum-$pageCount-sayfa-parca-$chunkPages.txt"
+        }
 
     private data class Measurement(
         val run: Int,
@@ -330,6 +347,7 @@ class PdfPageScaleTest {
         const val PAUSE_MS = 300L
         const val ARG_PAGE_COUNT = "pageCount"
         const val ARG_RENDER_WIDTH = "renderWidthPx"
+        const val ARG_CHUNK_PAGES = "chunkPages"
         const val ARG_RUNS = "runs"
     }
 }
