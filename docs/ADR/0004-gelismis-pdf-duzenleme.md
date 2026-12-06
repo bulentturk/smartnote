@@ -132,12 +132,26 @@ geri okunması kaydedildi.
 
 **Sonuç:** Ücretsiz yol *dize değiştirme* olarak gerçek ve güvenli (başarısızsa dosyaya dokunmuyor), ama **gerçek dosyalarda pratikte kullanılamaz**: 5 gerçek dosyanın 4'ünde hiç değişiklik olmadı, değişen tek dosya ASCII metinli ve Type0 olmayan fontluydu; Türkçe metin değişimi hiç çalışmadı. §6.4 karşılanmış sayılmaz; deneme kodu korunur, arayüzden çağrılmaz.
 
+## Uygulama notu — sayfa yönetimi (2026-12-06)
+
+§6.3 kapsamı (ekle / sil / yeniden sırala / döndür / kırp / birleştir / aralık böl) **raster plan** üzerinden uygulandı; ticari SDK kullanılmadı.
+
+- **Plan modeli:** `PdfPagePlan` (değişmez) bir çıktı listesi tutar: her giriş ya kaynak PDF'in bir sayfası (`PdfPlanPage.Source(document, pageIndex)`) ya da uygulamanın ürettiği boş sayfa (`PdfPlanPage.Blank(widthPoints, heightPoints)`); her girişte ayrıca döndürme (0/90/180/270) ve kırpma (`PdfCrop`) vardır. Ekleme, silme, sıralama, döndürme, kırpma, belge ekleme ve aralık seçimi plan kopyası döndürür.
+- **Yazma:** `PdfPageWriter` planı sırayla `PdfRenderer` ile rasterize eder (varsayılan 1600 px genişlik), döndürme/kırpmayı tek bir `Matrix` ile uygular, açıklamaları aynı dönüşümle **vektörel** olarak çizer, ardından sayfa metnini `PdfTextLayer` ile görünmez metin katmanı olarak geri ekler. Boş sayfa beyaz zemin olarak yazılır.
+- **Kırpma koordinatı:** oranlar kaynak sayfanın **döndürme öncesi** koordinatındadır; yazıcı döndürmeyi kırpma dikdörtgenine `Matrix.mapRect` ile uygular, böylece 90/270 döndürmede de doğru bölge kalır.
+- **Orijinal korunur:** çıktı her zaman ayrı dosyaya yazılır; kaynak PDF'e yazılmaz. Dışa aktarma seçenekleri: tüm plan, tek sayfa, aralık (`1-3,5`).
+- **Arayüz:** görüntüleyicide **Sayfalar** paneli (satır bazında ⟲ ↻ ↑ ↓ Kırp Sil, boş sayfa ekleme, birleştirme, planı sıfırlama), kırpma diyalogu (önizleme + dört oran kaydırıcısı), aralık diyalogu ve **Dışa aktar** menüsü.
+
+**Sınırlar (ölçülmedi / yapılmadı):** içerik akışı yeniden yazılmadığı için çıktı sayfaları görüntüdür — metin seçilebilir kalır (görünmez katman) ama vektörel metin kalitesinde değildir; dosya boyutu büyür. Açıklamalar sayfa kimliği yerine kaynak sayfa + konumla taşındığı için yeniden sıralama/silme sonrası hangi açıklamanın hangi sayfaya düştüğü cihaz testinde piksel bandıyla doğrulandı. 100+ sayfalık dosyada süre/bellek ölçümü **hâlâ yapılmadı** (aşağıdaki adım 4 açık). `PdfPagePlan` için 24 birim testi yeşil; `:app:compileDebugKotlin` ve `:app:compileDebugAndroidTestKotlin` geçiyor.
+
+**Cihaz doğrulaması (2026-12-06, SM-X920 / Android 16, `PdfPageManagementTest`):** 3 sayfalık kaynak + 2 sayfalık ek belge üzerinde `sil(1) → taşı(0,1) → döndür(0) → kırp(1) → araya boş sayfa → belge ekle` planı 5 sayfaya yazıldı. Sayfa boyutları ve sırası beklenenle eşleşti (`400×300, 150×320, 300×400, 200×300, 200×300`); döndürülen sayfada kaynak sol-üstteki kırmızı işaret sağ üste taşındı (sol üst/alt beyaz); kırpılan sayfada mürekkep açıklaması doğru piksel bandında çıktı, yanlış bantta koyu piksel yok; boş sayfa tamamen beyaz; metin katmanı sırasıyla `Sayfa 3 / Sayfa 1 / (boş) / Ek 1 / Ek 2` ve silinen `Sayfa 2` çıktıda yok. Çıktı PDF'i `adb` ile dışa alınıp cihazda **Adobe Acrobat**'ta açıldı; döndürülmüş sayfa, kırmızı işaret ve metin doğru göründü.
+
 ## Doğrulama adımları (§6.3 sayfa yönetimi)
 
-1. Bir PDF'te sayfa sil, yeniden sırala, döndür, kırp; kaydet ve başka okuyucuda aç.
-2. İki PDF'i birleştir, bir PDF'i aralıklarla böl; sayfa sayıları ve sıra eşleşsin.
-3. İşlem sırasında açıklama katmanı (`pdf_annotation`) ve metin katmanı bozulmasın; sayfa kimliği değişen açıklamalar raporlanır.
-4. 100+ sayfalık dosyada süre ve bellek ölçülür, sonuç bu ADR'ye yazılır.
+1. Bir PDF'te sayfa sil, yeniden sırala, döndür, kırp; kaydet ve başka okuyucuda aç. — *Yapıldı (2026-12-06): cihaz testi + Adobe Acrobat.*
+2. İki PDF'i birleştir, bir PDF'i aralıklarla böl; sayfa sayıları ve sıra eşleşsin. — *Birleştirme cihaz testinde; aralıkla bölme yalnız birim testlerinde.*
+3. İşlem sırasında açıklama katmanı (`pdf_annotation`) ve metin katmanı bozulmasın; sayfa kimliği değişen açıklamalar raporlanır. — *Mürekkep ve metin katmanı cihaz testinde doğrulandı.*
+4. 100+ sayfalık dosyada süre ve bellek ölçülür, sonuç bu ADR'ye yazılır. — *Açık.*
 5. Orijinal dosya değişmeden kalır (SHA-256); çıktı ayrı dosyaya yazılır.
 
 ## Doğrulama adımları (§6.4, yalnızca ileride açılırsa)
