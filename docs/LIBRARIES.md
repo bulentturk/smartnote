@@ -44,6 +44,8 @@ Doğrulama tarihi: 2026-12-01. Sürümler resmî kaynaklardan okunmuştur; doğr
 
 **Karar (Faz 1):** Okuma ve üzerine açıklama için açık kaynak + platform `PdfRenderer`; metin çıkarma için PdfBox-Android. **İleri düzey PDF düzenleme (metin/görsel değiştirme) ticari SDK olmadan vaat edilmez.**
 
+**ADR-0004 (2026-12-06):** Ticari SDK satın alınmadı. Sayfa yönetimi `PdfBox-Android` ile yapılır; mevcut metin/görseli değiştirme ertelendi. Aday karşılaştırması, maliyetler ve yeniden değerlendirme tetikleri: [ADR/0004-gelismis-pdf-duzenleme.md](ADR/0004-gelismis-pdf-duzenleme.md).
+
 ## 5. SQLite FTS5
 
 Room yalnızca FTS3/FTS4'ü yerleşik destekler. FTS5 gerekirse: paketli SQLite (`sqlite-android`, Apache-2.0) veya NDK ile derlenmiş SQLite. Faz 1'de FTS4 kullanılır; FTS5 ihtiyacı Türkçe tokenizer performansı ölçüldükten sonra değerlendirilir.

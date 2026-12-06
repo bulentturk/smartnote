@@ -46,7 +46,8 @@ Adım adım plan, dosya sırası ve bitti kriterleri: [docs/PHASE1-PLAN.md](docs
 
 ## Faz 2 — Profesyonel çalışma
 
-- [ ] Gelişmiş PDF düzenleme (metin/görsel değiştirme — SDK kararına bağlı, ADR gerekir)
+- [ ] Sayfa yönetimi (ekle/sil/sırala/döndür/kırp/birleştir/böl) — `PdfBox-Android` ile, ek lisans gerekmez ([ADR-0004](docs/ADR/0004-gelismis-pdf-duzenleme.md), 2026-12-06)
+- [ ] İleri düzey PDF içerik düzenleme (mevcut metin/görseli değiştirme) — ticari SDK bütçesi ayrılmadı; **ADR-0004 ile ertelendi**. **Ücretsiz yol denendi (2026-12-06):** 8 birim + 4 cihaz testi (SM-X920). Basit tek baytlık ASCII PDF'lerde dize değişimi çalışıyor; **5 gerçek PDF'nin 4'ünde değişim 0**, yalnız ASCII metinli ve Type0 olmayan fontlu dosyada 1 değişim (satır sayısı korundu, %2,1 küçüldü, 68 ms). **Türkçe metin değişimi hiç çalışmadı** (0/3); engel gömülü font değil, Type0/Identity-H kodlaması. Görsel glif doğrulaması ve satır akışı yeniden hesabı yok. Arayüzden çağrılmaz, vaat edilmez; ölçüm/teklif ADR'ye eklenmeden lisans alınmaz
 - [x] Aranabilir PDF katmanı ve açıklamaların kalıcı/geri alınabilir dışa aktarımı — dışa aktarılan PDF'e görünmez metin katmanı yazılıyor ve PDFBox ile geri okunarak doğrulanıyor (2026-12-04)
 - [x] Şablon kütüphanesi (Cornell, teknik, planlama, izometrik, milimetrik) — 9 yerleşik şablon; yeni defterde seçim, düzenleyicide sayfa ekleme, mevcut sayfada değiştirme, zemin çizimi ve tablet saatinden otomatik tarih/gün/saat etiketleri tamam
 - [ ] Çoklu sekme ve bölünmüş ekran çalışma modu
