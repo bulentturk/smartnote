@@ -20,7 +20,6 @@ import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import java.io.File
-import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -28,13 +27,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 100+ sayfalık bir PDF'te sayfa yönetimi dışa aktarımının süresini ve belleğini ölçer
- * (ADR-0004 doğrulama adımı 4). Ölçüm üretim varsayılanlarıyla yapılır: `PdfPageWriter`
+ * Sayfa yönetimi dışa aktarımının süresini ve belleğini ölçer (ADR-0004 doğrulama adımı 4 ve
+ * docs/PDF-BELLEK-PLAN.md Adım 0). Ölçüm üretim varsayılanlarıyla yapılır: `PdfPageWriter`
  * 1600 px render genişliği ve aranabilir metin katmanı açık.
  *
- * Eşik iddiası yoktur; süre cihaza ve önbelleğe göre değişir. Sonuçlar `PdfScale` etiketiyle
- * logcat'e ve `cacheDir/olcum-120-sayfa.txt` dosyasına yazılır. Doğruluk ayrıca sınanır:
- * çıktı 120 sayfa olmalı ve ilk/son sayfanın metin katmanı okunabilmeli.
+ * Parametreler instrumentation argümanıyla verilir:
+ * `-e pageCount 120 -e renderWidthPx 1600 -e runs 3` (varsayılanlar 120 / üretim genişliği / 3).
+ * Her koşu ayrı ölçülür; rapor koşuları ve medyanı içerir. Eşik iddiası yoktur; süre cihaza ve
+ * önbelleğe göre değişir. Sonuçlar `PdfScale` etiketiyle logcat'e ve
+ * `cacheDir/olcum-<sayfa>-sayfa.txt` dosyasına yazılır. Doğruluk ayrıca sınanır: çıktı istenen
+ * sayfa sayısında olmalı ve ilk/son sayfanın metin katmanı okunabilmeli.
  */
 @RunWith(AndroidJUnit4::class)
 class PdfPageScaleTest {
@@ -45,91 +47,147 @@ class PdfPageScaleTest {
     }
 
     @Test
-    fun yuzYirmiSayfaDisaAktarimOlculur() {
+    fun sayfalarDisaAktarimOlculur() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val sourceFile = File(context.cacheDir, "olcum-kaynak-120.pdf").apply { delete() }
-        val outputFile = File(context.cacheDir, "olcum-cikti-120.pdf").apply { delete() }
+        val pageCount = argInt(ARG_PAGE_COUNT, DEFAULT_PAGE_COUNT)
+        val renderWidthPx = argInt(ARG_RENDER_WIDTH, PdfDocumentSource.DEFAULT_RENDER_WIDTH)
+        val runs = argInt(ARG_RUNS, DEFAULT_RUNS)
+
+        val sourceFile = File(context.cacheDir, "olcum-kaynak-$pageCount.pdf").apply { delete() }
+        val outputFile = File(context.cacheDir, "olcum-cikti-$pageCount.pdf").apply { delete() }
 
         val buildStart = SystemClock.elapsedRealtime()
-        createPdf(sourceFile, PAGE_COUNT)
+        createPdf(sourceFile, pageCount)
         val buildMs = SystemClock.elapsedRealtime() - buildStart
-
         val sourceBytes = sourceFile.length()
+
         val openStart = SystemClock.elapsedRealtime()
         val source = PdfDocumentSource.open(
             ParcelFileDescriptor.open(sourceFile, ParcelFileDescriptor.MODE_READ_ONLY),
         )
         val openMs = SystemClock.elapsedRealtime() - openStart
 
-        val report = try {
-            assertEquals("Kaynak $PAGE_COUNT sayfa olmalı", PAGE_COUNT, source.pageCount)
-            // Kimlik planı + döndürme/kırpma: sayfa sayısı 120 kalır, dönüşümlerin maliyeti ölçülür.
+        val measurements = try {
+            assertEquals("Kaynak $pageCount sayfa olmalı", pageCount, source.pageCount)
+            // Kimlik planı + döndürme/kırpma: sayfa sayısı korunur, dönüşümlerin maliyeti ölçülür.
             var scaled = PdfPagePlan.of(source.pageCount)
             repeat(10) { index -> scaled = scaled.rotate(index, clockwise = true) }
             scaled = scaled.crop(10, PdfCrop(left = 0.1f, top = 0.1f, right = 0.9f, bottom = 0.9f))
 
-            System.gc()
-            Thread.sleep(300)
-            val baseline = memorySnapshot()
-
-            val sampler = MemorySampler().apply { start() }
-            val exportStart = SystemClock.elapsedRealtime()
-            outputFile.outputStream().use { output ->
-                PdfPageWriter(listOf(source), context).write(
-                    output = output,
+            (1..runs).map { run ->
+                measureExport(
+                    context = context,
+                    source = source,
                     plan = scaled,
-                    annotations = emptyMap(),
+                    outputFile = outputFile,
+                    pageCount = pageCount,
+                    renderWidthPx = renderWidthPx,
+                    run = run,
                 )
             }
-            val exportMs = SystemClock.elapsedRealtime() - exportStart
-            sampler.stopSampling()
-
-            val runtime = Runtime.getRuntime()
-            val memoryClassMb = context.getSystemService(ActivityManager::class.java).memoryClass
-            val outputBytes = outputFile.length()
-            val summary = buildString {
-                appendLine("ADR-0004 sayfa yönetimi ölçümü (SM-X920)")
-                appendLine("sayfa: $PAGE_COUNT")
-                appendLine("kaynak: ${sourceBytes / 1024} KB, üretim ${buildMs} ms")
-                appendLine("açılış (sayfa boyutları dahil): ${openMs} ms")
-                appendLine(
-                    "dışa aktarma: ${exportMs} ms, sayfa başına " +
-                        "${String.format(Locale.ROOT, "%.0f", exportMs.toDouble() / PAGE_COUNT)} ms",
-                )
-                appendLine("çıktı: ${outputBytes / 1024} KB")
-                appendLine(
-                    "PSS: taban ${baseline.pssKb / 1024} MB, tepe ${sampler.peakPssKb / 1024} MB, " +
-                        "fark ${(sampler.peakPssKb - baseline.pssKb) / 1024} MB",
-                )
-                appendLine(
-                    "Java yığını: taban ${baseline.javaKb / 1024} MB, tepe " +
-                        "${sampler.peakJavaKb / 1024} MB, sınır ${runtime.maxMemory() / 1024 / 1024} MB " +
-                        "(memoryClass $memoryClassMb MB)",
-                )
-                appendLine(
-                    "native heap: taban ${baseline.nativeKb / 1024} MB, tepe " +
-                        "${sampler.peakNativeKb / 1024} MB",
-                )
-            }
-            Log.i(TAG, summary.trimEnd())
-            File(context.cacheDir, "olcum-120-sayfa.txt").writeText(summary)
-            summary
         } finally {
             source.close()
         }
 
+        val report = summary(
+            pageCount = pageCount,
+            renderWidthPx = renderWidthPx,
+            sourceBytes = sourceBytes,
+            buildMs = buildMs,
+            openMs = openMs,
+            measurements = measurements,
+        )
+        Log.i(TAG, report.trimEnd())
+        File(context.cacheDir, "olcum-$pageCount-sayfa.txt").writeText(report)
+
         assertTrue("Ölçüm özeti üretilmeli", report.isNotBlank())
-        verifyOutput(outputFile)
+        assertEquals("Bütün koşular tamamlanmalı", runs, measurements.size)
+        verifyOutput(outputFile, pageCount)
         System.gc()
 
         sourceFile.delete()
     }
 
-    private fun verifyOutput(file: File) {
+    /** Tek bir dışa aktarmayı süre ve bellek örnekleyicisiyle ölçer. */
+    private fun measureExport(
+        context: android.content.Context,
+        source: PdfDocumentSource,
+        plan: PdfPagePlan,
+        outputFile: File,
+        pageCount: Int,
+        renderWidthPx: Int,
+        run: Int,
+    ): Measurement {
+        System.gc()
+        Thread.sleep(PAUSE_MS)
+        val baseline = memorySnapshot()
+
+        val sampler = MemorySampler().apply { start() }
+        val exportStart = SystemClock.elapsedRealtime()
+        try {
+            outputFile.outputStream().use { output ->
+                PdfPageWriter(listOf(source), context).write(
+                    output = output,
+                    plan = plan,
+                    annotations = emptyMap(),
+                    renderWidthPx = renderWidthPx,
+                )
+            }
+        } finally {
+            sampler.stopSampling()
+        }
+        val exportMs = SystemClock.elapsedRealtime() - exportStart
+
+        val runtime = Runtime.getRuntime()
+        return Measurement(
+            run = run,
+            exportMs = exportMs,
+            outputBytes = outputFile.length(),
+            basePssKb = baseline.pssKb,
+            peakPssKb = sampler.peakPssKb,
+            peakJavaKb = sampler.peakJavaKb,
+            peakNativeKb = sampler.peakNativeKb,
+            javaLimitMb = (runtime.maxMemory() / 1024 / 1024).toInt(),
+            memoryClassMb = context.getSystemService(ActivityManager::class.java).memoryClass,
+            pageCount = pageCount,
+        )
+    }
+
+    private fun summary(
+        pageCount: Int,
+        renderWidthPx: Int,
+        sourceBytes: Long,
+        buildMs: Long,
+        openMs: Long,
+        measurements: List<Measurement>,
+    ): String = buildString {
+        appendLine("Adım 0 taban ölçümü (SM-X920)")
+        appendLine("sayfa: $pageCount, render genişliği: $renderWidthPx px, koşu: ${measurements.size}")
+        appendLine("kaynak: ${sourceBytes / 1024} KB, üretim $buildMs ms")
+        appendLine("açılış (sayfa boyutları dahil): $openMs ms")
+        measurements.forEach { run ->
+            appendLine(
+                "koşu ${run.run}: dışa aktarma ${run.exportMs} ms " +
+                    "(${run.msPerPage} ms/sayfa), çıktı ${run.outputBytes / 1024} KB, " +
+                    "PSS ${run.basePssKb / 1024}→${run.peakPssKb / 1024} MB " +
+                    "(fark ${run.pssDeltaKb / 1024} MB), Java tepe ${run.peakJavaKb / 1024}/" +
+                    "${run.javaLimitMb} MB (memoryClass ${run.memoryClassMb} MB), " +
+                    "native tepe ${run.peakNativeKb / 1024} MB",
+            )
+        }
+        appendLine(
+            "medyan: dışa aktarma ${median(measurements.map { it.exportMs })} ms " +
+                "(${median(measurements.map { it.msPerPage.toLong() })} ms/sayfa), " +
+                "PSS farkı ${median(measurements.map { it.pssDeltaKb.toLong() }) / 1024} MB, " +
+                "native tepe ${median(measurements.map { it.peakNativeKb.toLong() }) / 1024} MB",
+        )
+    }
+
+    private fun verifyOutput(file: File, pageCount: Int) {
         val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
         val renderer = PdfRenderer(descriptor)
         try {
-            assertEquals("Çıktı $PAGE_COUNT sayfa olmalı", PAGE_COUNT, renderer.pageCount)
+            assertEquals("Çıktı $pageCount sayfa olmalı", pageCount, renderer.pageCount)
         } finally {
             renderer.close()
             descriptor.close()
@@ -141,13 +199,13 @@ class PdfPageScaleTest {
                 endPage = 1
             }.getText(document).trim()
             val last = PDFTextStripper().apply {
-                startPage = PAGE_COUNT
-                endPage = PAGE_COUNT
+                startPage = pageCount
+                endPage = pageCount
             }.getText(document).trim()
             assertTrue("İlk sayfanın metin katmanı okunmalı: '$first'", first.contains("Sayfa 001"))
             assertTrue(
                 "Son sayfanın metin katmanı okunmalı: '$last'",
-                last.contains("Sayfa ${PAGE_COUNT.toString().padStart(3, '0')}"),
+                last.contains("Sayfa ${pageCount.toString().padStart(3, '0')}"),
             )
         }
     }
@@ -161,6 +219,31 @@ class PdfPageScaleTest {
             javaKb = ((runtime.totalMemory() - runtime.freeMemory()) / 1024).toInt(),
             nativeKb = (Debug.getNativeHeapAllocatedSize() / 1024).toInt(),
         )
+    }
+
+    private fun argInt(name: String, default: Int): Int =
+        InstrumentationRegistry.getArguments()
+            .getString(name)
+            ?.toIntOrNull()
+            ?.takeIf { it > 0 }
+            ?: default
+
+    private fun median(values: List<Long>): Long = values.sorted()[values.size / 2]
+
+    private data class Measurement(
+        val run: Int,
+        val exportMs: Long,
+        val outputBytes: Long,
+        val basePssKb: Int,
+        val peakPssKb: Int,
+        val peakJavaKb: Int,
+        val peakNativeKb: Int,
+        val javaLimitMb: Int,
+        val memoryClassMb: Int,
+        val pageCount: Int,
+    ) {
+        val msPerPage: Long get() = (exportMs.toDouble() / pageCount).toLong()
+        val pssDeltaKb: Int get() = peakPssKb - basePssKb
     }
 
     private data class Snapshot(val pssKb: Int, val javaKb: Int, val nativeKb: Int)
@@ -241,7 +324,12 @@ class PdfPageScaleTest {
 
     private companion object {
         const val TAG = "PdfScale"
-        const val PAGE_COUNT = 120
+        const val DEFAULT_PAGE_COUNT = 120
+        const val DEFAULT_RUNS = 3
         const val SAMPLE_INTERVAL_MS = 20L
+        const val PAUSE_MS = 300L
+        const val ARG_PAGE_COUNT = "pageCount"
+        const val ARG_RENDER_WIDTH = "renderWidthPx"
+        const val ARG_RUNS = "runs"
     }
 }
