@@ -40,7 +40,7 @@ Adım adım plan, dosya sırası ve bitti kriterleri: [docs/PHASE1-PLAN.md](docs
 - [x] S9 `:backup` — `.smartnote` paketi (manifest + SQLite anlık görüntüsü), manuel yedek/geri yükleme, doğrulama ve geri yükleme öncesi onay; 5 cihaz testi yeşil (2026-12-02). Zamanlanmış/otomatik paket yedeği ve bulut aktarımı sonraki adımlarda; çizimler zaten kalem kalkınca anında kaydedilir
 - [x] S10 `:capture` — hızlı not ekranı, başlıksız notlar için Inbox, `text/plain` paylaşım filtresi, ana ekran widget'ı (RemoteViews); şema v4 `page.typed_text`; 3 birim + 1 cihaz testi yeşil (2026-12-02). PDF/görsel paylaşımı S11'de; widget Glance değil
 - [x] S11 Samsung Notes içe aktarma (PDF/görsel) — kütüphane ve paylaşım menüsünden PDF/görsel, sayfa başına PNG zemin, şema v5 `page.background_ref`; 2 cihaz testi yeşil (2026-12-02). Parti geri alma ve gömülü PDF metni çıkarma yok; `.sdocx` kapsam dışı ([ADR-0003](docs/ADR/0003-samsung-notes-import.md))
-- [ ] Kurulabilir APK
+- [x] Kurulabilir APK — imzalı release APK üretildi (2026-12-06): `assembleRelease` yeşil, APK 47,7 MB (`versionName 0.1.0`, `versionCode 1`, arm64-v8a), imza `apksigner verify --print-certs` ile doğrulandı (RSA 4096, SHA-256 `16:9A:AA:C0:…:7D:B2:69:32`, geçerlilik 2054-04-23). Keystore depo dışında (`~/.smartnote/release.jks`), parolalar git dışı `secrets.properties`; `signingConfigs` bunları okuyor, dosya yoksa release imzasız derleniyor. SM-X920'de debug kurulumu kaldırılıp release APK kuruldu; kütüphane açıldı, çökme tamponu boş. R8 küçültme kapalı, sürüm dağıtımı/`versionCode` artırımı yok
 
 **Çıkış kriteri:** Şartnamenin §12 kabul kriterlerinden en az 9'u gerçek cihazda kanıtla karşılanır.
 

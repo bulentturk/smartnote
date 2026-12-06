@@ -1,10 +1,26 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
+
+// Sürüm imzası: parolalar secrets.properties (repoya girmez), anahtar depo dışında durur.
+// Depo yolu SMARTNOTE_STORE_FILE ile verilemezse ~/.smartnote/release.jks kullanılır.
+val signingPropertiesFile = rootProject.file("secrets.properties")
+val signingProperties = Properties().apply {
+    if (signingPropertiesFile.exists()) {
+        signingPropertiesFile.inputStream().use { load(it) }
+    }
+}
+val releaseStoreFile = File(
+    signingProperties.getProperty("SMARTNOTE_STORE_FILE")
+        ?: File(System.getProperty("user.home"), ".smartnote/release.jks").absolutePath
+)
+val hasReleaseSigning = releaseStoreFile.exists() &&
+    !signingProperties.getProperty("SMARTNOTE_STORE_PASSWORD").isNullOrBlank()
 
 android {
     namespace = "com.bulent.smartnote"
@@ -28,9 +44,23 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    signingConfigs {
+        create("release") {
+            if (hasReleaseSigning) {
+                storeFile = releaseStoreFile
+                storePassword = signingProperties.getProperty("SMARTNOTE_STORE_PASSWORD")
+                keyAlias = signingProperties.getProperty("SMARTNOTE_KEY_ALIAS", "smartnote")
+                keyPassword = signingProperties.getProperty("SMARTNOTE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 }
